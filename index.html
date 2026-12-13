@@ -176,14 +176,15 @@ function speak(t,stop){
 function listen(){
   if(!active||busy||!SR)return;
   const D=t=>{$("diag").textContent=t};
+  let pend="",tm=null;const fire=()=>{clearTimeout(tm);const t=pend;pend="";if(t&&!busy)exec(t,false)};
   rec=new SR();rec.lang="es-ES";rec.continuous=false;rec.interimResults=true;
   rec.onstart=()=>D("mic: abierto");
   rec.onaudiostart=()=>D("mic: recibiendo audio");
   rec.onspeechstart=()=>D("mic: te oigo hablar");
   rec.onnomatch=()=>D("mic: no entendí");
-  rec.onresult=e=>{const r=e.results[e.results.length-1],t=r[0].transcript.trim();if(!t)return;if(r.isFinal)exec(t,false);else $("heard").textContent="… "+t};
+  rec.onresult=e=>{const r=e.results[e.results.length-1],t=r[0].transcript.trim();if(!t)return;pend=t;$("heard").textContent="… "+t;clearTimeout(tm);if(r.isFinal)fire();else tm=setTimeout(fire,1100)};
   rec.onerror=e=>{D("mic error: "+e.error);if(e.error==="not-allowed"||e.error==="service-not-allowed"){active=false;setS("idle","Sin permiso de micrófono.")}};
-  rec.onend=()=>{if(active&&!busy){D("mic: cerrado, reabriendo");setTimeout(listen,300)}};
+  rec.onend=()=>{if(pend&&!busy){fire();return}if(active&&!busy){D("mic: cerrado, reabriendo");setTimeout(listen,300)}};
   try{rec.start();setS("listening")}catch(e){D("no pude abrir el mic: "+e.message)}
 }
 cv.onclick=()=>{if(document.body.classList.contains("sec"))return;
