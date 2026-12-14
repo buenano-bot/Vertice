@@ -109,34 +109,49 @@ const $=id=>document.getElementById(id);
 const cv=$("cv"),g=cv.getContext("2d");let W,H,D;
 function size(){D=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;g.setTransform(D,0,0,D,0,0)}
 addEventListener("resize",size);size();
-const N=700,P=[];
-for(let i=0;i<N;i++){const r=54+Math.pow(Math.random(),1.7)*140;P.push({r,a:Math.random()*6.283,k:(.55+Math.random()*.25)/Math.pow(r/40,1.5),s:.5+Math.random()*1.3,o:.25+Math.random()*.75,z:(Math.random()-.5)*10,w:Math.random()*6.283})}
+const N=820,NA=600,P=[];
+for(let i=0;i<N;i++){
+  if(i<NA){const r=56+Math.pow(Math.random(),1.25)*150,mo=.34+r/200*.26,off=(Math.random()+Math.random()-1)*mo;
+    P.push({t:1,r,arm:i%2,off,c:1-Math.min(Math.abs(off)/mo,1),s:.45+Math.random()*1.2,o:.3+Math.random()*.7,z:(Math.random()-.5)*8,w:Math.random()*6.283})}
+  else{const r=52+Math.pow(Math.random(),1.7)*90;
+    P.push({t:0,r,a:Math.random()*6.283,k:(.55+Math.random()*.25)/Math.pow(r/40,1.5),c:.8,s:.5+Math.random()*1.3,o:.35+Math.random()*.65,z:(Math.random()-.5)*10,w:Math.random()*6.283})}
+}
 let lay={x:.5,y:.42,s:1},tl={x:.5,y:.42,s:1};
-let state="idle",lvl=0,speed=1,shrink=1,pulse=0,T=0,last=performance.now();
+let state="idle",lvl=0,speed=1,shrink=1,pulse=0,T=0,rot=0,last=performance.now();
 const TG={idle:[1,1,0],listening:[1.9,.78,.35],speaking:[1.5,1.08,.7],done:[1.2,.95,.15]};
 function frame(now){
   const dt=Math.min((now-last)/1000,.05);last=now;T+=dt;
   const t=TG[state]||TG.idle;
   speed+=(t[0]-speed)*dt*3;shrink+=(t[1]-shrink)*dt*3;lvl+=(t[2]-lvl)*dt*4;
   const k3=Math.min(dt*3,1);lay.x+=(tl.x-lay.x)*k3;lay.y+=(tl.y-lay.y)*k3;lay.s+=(tl.s-lay.s)*k3;
-  const cx=W*lay.x,cy=H*lay.y,sc=Math.min(W,H*.9)/420*lay.s,tilt=.32,ct=Math.cos(tilt),st=Math.sin(tilt);
+  rot+=dt*.12*speed;
+  const sc=Math.min(W,H*.9)/420*lay.s,tilt=.32,ct=Math.cos(tilt),st=Math.sin(tilt);
+  const cx0=W*lay.x,cy0=H*lay.y;
+  const ox=(Math.sin(T*.6)*4+Math.sin(T*1.7)*1.6)*sc,oy=(Math.cos(T*.8)*3+Math.sin(T*1.3)*1.2)*sc;
+  const cx=cx0+ox*.35,cy=cy0+oy*.35,bx=cx0+ox,by=cy0+oy;
   g.clearRect(0,0,W,H);
   const beat=state==="speaking"?Math.sin(T*11)*.5+.5:0;
   const pts=[];
   for(const p of P){
-    p.a+=p.k*speed*dt*2.4;
+    let a;
+    if(p.t){a=p.arm*Math.PI+2.5*Math.log(p.r/50)+p.off+rot+Math.sin(T*.8+p.w)*.05}
+    else{p.a+=p.k*speed*dt*2.4;a=p.a}
     const rr=p.r*shrink*sc*(1+beat*.06*lvl)+Math.sin(T*1.3+p.w)*1.2;
-    const x0=Math.cos(p.a)*rr,y0=Math.sin(p.a)*rr*.34+p.z*sc;
-    pts.push({x:cx+x0*ct-y0*st,y:cy+x0*st+y0*ct,p,f:Math.sin(p.a)>0})
+    const x0=Math.cos(a)*rr,y0=Math.sin(a)*rr*.44+p.z*sc;
+    pts.push({x:cx+x0*ct-y0*st,y:cy+x0*st+y0*ct,p,f:Math.sin(a)>0,d:.78+.42*Math.cos(a-2.4)})
   }
-  const draw=f=>{for(const q of pts){if(q.f!==f)continue;const near=1-Math.min(q.p.r/180,1);g.globalAlpha=Math.min(1,q.p.o*(.45+near*.8)*(f?1:.65));g.fillStyle=near>.55?"#fff":"#c9ccd8";g.beginPath();g.arc(q.x,q.y,q.p.s*sc*(.7+near*.5),0,6.283);g.fill()}};
+  const draw=f=>{for(const q of pts){if(q.f!==f)continue;const near=1-Math.min(q.p.r/190,1);g.globalAlpha=Math.min(1,q.p.o*(.55+near*.7)*(.45+.55*q.p.c)*q.d*(f?1:.7));g.fillStyle=near>.5?"#fff":"#c9ccd8";g.beginPath();g.arc(q.x,q.y,q.p.s*sc*(.7+near*.5),0,6.283);g.fill()}};
   draw(false);
-  const R=(7+lvl*4+beat*3)*Math.max(sc,.8);
-  g.globalAlpha=1;
-  let gr=g.createRadialGradient(cx,cy,0,cx,cy,R*7);
+  const rin=50*sc*shrink;
+  g.globalAlpha=1;g.lineWidth=1.4;g.shadowColor="#fff";g.shadowBlur=10;
+  g.strokeStyle="rgba(255,255,255,"+(.3+lvl*.2)+")";g.beginPath();g.ellipse(cx,cy,rin,rin*.44,tilt,0,6.283);g.stroke();
+  g.strokeStyle="rgba(255,255,255,.16)";g.beginPath();g.ellipse(bx,by,rin*.88,rin*.62,0,Math.PI+.3,6.283-.3);g.stroke();
+  g.shadowBlur=0;
+  const R=(7+lvl*4+beat*3)*Math.max(sc,.8)*(1+.04*Math.sin(T*1.6));
+  let gr=g.createRadialGradient(bx,by,0,bx,by,R*7);
   gr.addColorStop(0,"rgba(255,255,255,"+(.38+lvl*.25)+")");gr.addColorStop(.25,"rgba(255,255,255,.1)");gr.addColorStop(1,"rgba(255,255,255,0)");
-  g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R*7,0,6.283);g.fill();
-  g.fillStyle="#fff";g.shadowColor="#fff";g.shadowBlur=18+lvl*14;g.beginPath();g.arc(cx,cy,R,0,6.283);g.fill();g.shadowBlur=0;
+  g.fillStyle=gr;g.beginPath();g.arc(bx,by,R*7,0,6.283);g.fill();
+  g.fillStyle="#fff";g.shadowColor="#fff";g.shadowBlur=18+lvl*14;g.beginPath();g.arc(bx,by,R,0,6.283);g.fill();g.shadowBlur=0;
   draw(true);
   requestAnimationFrame(frame)
 }
