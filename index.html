@@ -25,7 +25,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #st{font-size:17px;font-weight:500;text-align:center;min-height:1.3em}
 #heard{font-size:13px;color:var(--mut);min-height:1.2em;text-align:center}
 #tg{display:none;background:#fff;color:#111;text-decoration:none;padding:10px 22px;border-radius:999px;font-weight:600;font-size:15px}
-#tg.on{display:inline-block}
+#tg.on{display:block;position:fixed;inset:0;z-index:1;background:transparent;color:transparent;padding:0;border-radius:0;font-size:0;-webkit-tap-highlight-color:transparent}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:460px}
 .chip{background:rgba(255,255,255,.06);color:var(--fg);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 12px;font-size:13px}
 form{display:flex;gap:8px;width:min(92vw,380px)}
@@ -147,23 +147,37 @@ let rec=null,active=false,busy=false;
 const L={idle:"",listening:"Te escucho…",speaking:"…",done:""};
 function setS(s,t){state=s;$("st").textContent=t||L[s];$("wake").style.display=active?"none":"inline-block"}
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-const app=(url,name)=>({say:"Va, abriendo "+name+".",act:gs=>{$("tg").href=url;$("tg").textContent="Abrir "+name;$("tg").classList.add("on");if(gs)try{window.open(url,"_top")}catch(e){}}});
-const V="(abre|abrir|abreme|lanza|pon)";
+const app=(url,name,say)=>({say:say||("Va, abriendo "+name+"."),act:gs=>{$("tg").href=url;$("tg").textContent="Abrir "+name;$("tg").classList.add("on");clearTimeout(window.tgT);window.tgT=setTimeout(()=>$("tg").classList.remove("on"),20000);if(gs)try{window.open(url,"_top")}catch(e){}}});
+const APPS=[["telegram","tg://","Telegram"],["youtube|you tube","youtube://","YouTube"],["whatsapp|wasap|guasap","whatsapp://","WhatsApp"],["instagram|insta","instagram://","Instagram"],["spotify","spotify://","Spotify"],["mapas|maps","maps://","Mapas"],["mensajes|sms","sms:","Mensajes"],["correo|mail","message://","Correo"],["gmail","googlegmail://","Gmail"],["fotos","photos-redirect://","Fotos"],["notas","mobilenotes://","Notas"],["calendario","calshow://","Calendario"],["facetime","facetime://","FaceTime"],["musica","music://","Música"],["chrome","googlechrome://","Chrome"],["netflix","nflx://","Netflix"],["tiktok|tik tok","tiktok://","TikTok"],["twitter|equis","twitter://","X"],["facebook","fb://","Facebook"],["discord","discord://","Discord"],["amazon","amazon://","Amazon"],["uber","uber://","Uber"],["waze","waze://","Waze"],["atajos","shortcuts://","Atajos"]];
+const enc=encodeURIComponent,pick=a=>a[Math.floor(Math.random()*a.length)];
+const JOKES=["¿Por qué el ordenador fue al médico? Porque tenía un virus.","Mi wifi y yo tenemos algo en común: los dos nos desconectamos justo cuando más se nos necesita.","¿Qué le dice un bit a otro bit? Nos vemos en el bus.","Dicen que soy un asistente sin cerebro. Qué ofensa, tengo expresiones regulares.","¿Cómo se despide un químico? Ácido un placer."];
+function timerSay(t){if(busy){setTimeout(()=>timerSay(t),3000);return}busy=true;try{rec&&rec.abort()}catch(e){}speak(t)}
+function calc(raw){let s=raw.toLowerCase().replace(/,/g,".").replace(/cu[aá]nto es|cu[aá]nto son|calcula/g,"").replace(/(?:el\s+)?(\d+(?:\.\d+)?)\s*(?:por ciento|%)\s*de\s*(\d+(?:\.\d+)?)/g,"($1/100*$2)").replace(/(?:la\s+)?ra[ií]z\s*(?:cuadrada\s*)?de\s*(\d+(?:\.\d+)?)/g,"($1**0.5)").replace(/(\d+(?:\.\d+)?)\s*al cuadrado/g,"($1**2)").replace(/(\d+(?:\.\d+)?)\s*al cubo/g,"($1**3)").replace(/(\d+(?:\.\d+)?)\s*(?:elevado a|a la)\s*(\d+(?:\.\d+)?)/g,"($1**$2)").replace(/dividido entre|dividido por|entre/g,"/").replace(/multiplicado por|por|×|\bx\b/g,"*").replace(/\bm[aá]s\b/g,"+").replace(/\bmenos\b/g,"-").replace(/[?¿!¡=]/g,"").trim();if(!/^[0-9.+\-*\/() ]+$/.test(s)||!/\d/.test(s))return null;try{const v=Function('"use strict";return ('+s+')')();return isFinite(v)?Math.round(v*1e6)/1e6:null}catch(e){return null}}
 const CMDS=[
- {chip:"abre Telegram",re:new RegExp(V+".*telegram"),run:()=>app("tg://","Telegram")},
- {chip:"abre YouTube",re:new RegExp(V+".*(youtube|you tube)"),run:()=>app("youtube://","YouTube")},
- {chip:"abre WhatsApp",re:new RegExp(V+".*(whatsapp|wasap|guasap)"),run:()=>app("whatsapp://","WhatsApp")},
- {chip:"qué hora es",re:/\bhora\b/,run:()=>({say:"Son las "+new Date().toLocaleTimeString("es-ES",{hour:"numeric",minute:"2-digit"})+"."})},
- {chip:"qué día es hoy",re:/(que dia|fecha)/,run:()=>({say:"Hoy es "+new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+"."})},
- {chip:"hola",re:/^(hola|buenas|hey|ey)\b/,run:()=>({say:"Hola. Aquí estoy, girando."})},
- {chip:"quién eres",re:/(quien eres|como te llamas)/,run:()=>({say:"Soy Vertice. Todavía sin cerebro, pero con muy buen estilo."})},
- {chip:"para",re:/^(para|callate|silencio|adios|basta)\b/,run:()=>({say:"Vale, me callo.",stop:true})}
+ {re:/^(para|callate|silencio|adios|basta)\b/,run:()=>({say:"Vale, me callo.",stop:true})},
+ {re:/(temporizador|cronometro|alarma|avisame|recuerdame).*?(\d+)\s*(segundo|minuto|hora)/,run:m=>{const n=+m[2],u=m[3],ms=n*({segundo:1e3,minuto:6e4,hora:36e5}[u]),p=n===1?"":"s";setTimeout(()=>timerSay("Oye, ya pasaron "+n+" "+u+p+"."),ms);return{say:"Listo, te aviso en "+n+" "+u+p+". Deja Vertice abierto."}}},
+ {re:/(\b(cuanto es|cuanto son|calcula)\b|\braiz\b|por ciento|al cuadrado|al cubo|elevado a)/,run:(m,t,raw)=>{const v=calc(raw);return v===null?{say:"No pude hacer esa cuenta."}:{say:"Son "+String(v).replace(".",",")+"."}}},
+ {re:/(busca|buscar|buscame)\s+(.+?)\s+en youtube/,run:m=>app("youtube://www.youtube.com/results?search_query="+enc(m[2]),"YouTube","Buscando "+m[2]+" en YouTube.")},
+ {re:/(llevame a|como llego a|como ir a|ruta a|navega a|direcciones a|busca en mapas)\s+(.+)/,run:m=>app("maps://?daddr="+enc(m[2]),"Mapas","Te llevo a "+m[2]+".")},
+ {re:/(busca|buscar|buscame|googlea|investiga)\s+(.+?)(\s+en google)?$/,run:m=>app("https://www.google.com/search?q="+enc(m[2]),"Google","Buscando "+m[2]+".")},
+ {re:/(abre|abrir|abreme|lanza|inicia|ejecuta|pon)\s+(.+)/,run:m=>{const a=APPS.find(a=>new RegExp("\\b("+a[0]+")\\b").test(m[2]));return a?app(a[1],a[2]):{say:"Esa app todavía no la sé abrir."}}},
+ {re:/\bhora\b/,run:()=>({say:"Son las "+new Date().toLocaleTimeString("es-ES",{hour:"numeric",minute:"2-digit"})+"."})},
+ {re:/(que dia|fecha)/,run:()=>({say:"Hoy es "+new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+"."})},
+ {re:/(moneda|cara o cruz)/,run:()=>({say:"Ha salido "+pick(["cara","cruz"])+"."})},
+ {re:/\bdado\b/,run:()=>({say:"Ha salido el "+(1+Math.floor(Math.random()*6))+"."})},
+ {re:/chiste/,run:()=>({say:pick(JOKES)})},
+ {re:/(buenos dias|buenas tardes|buenas noches)/,run:m=>({say:m[1].replace(/^./,c=>c.toUpperCase())+". Aquí estoy."})},
+ {re:/^(gracias|muchas gracias)/,run:()=>({say:"De nada. Para eso estoy."})},
+ {re:/(como estas|que tal)/,run:()=>({say:"Girando, como siempre. ¿Y tú?"})},
+ {re:/(que puedes hacer|ayuda|comandos)/,run:()=>({say:"Puedo abrir apps, buscar en Google, YouTube o Mapas, hacer cuentas, poner temporizadores, tirar un dado o una moneda y contarte chistes."})},
+ {re:/(quien eres|como te llamas)/,run:()=>({say:"Soy Vertice. Todavía sin cerebro, pero con muy buen estilo."})},
+ {re:/^(hola|buenas|hey|ey)\b/,run:()=>({say:"Hola. Aquí estoy, girando."})}
 ];
 function exec(raw,gs){
-  busy=true;try{rec&&rec.abort()}catch(e){}
+  $("tg").classList.remove("on");busy=true;try{rec&&rec.abort()}catch(e){}
   $("heard").textContent="Oí: “"+raw+"”";
-  const t=norm(raw),c=CMDS.find(c=>c.re.test(t));
-  const r=c?c.run():{say:"No conozco ese comando todavía."};
+  const t=norm(raw),c=CMDS.find(c=>c.re.test(t)),m=c&&c.re.exec(t);
+  const r=c?c.run(m,t,raw):{say:"No conozco ese comando todavía."};
   if(r.act)r.act(gs);
   speak(r.say,r.stop)
 }
@@ -194,10 +208,12 @@ cv.onclick=()=>{if(document.body.classList.contains("sec"))return;
   else{try{rec&&rec.abort()}catch(e){}speechSynthesis.cancel();busy=false;setS("idle")}
 };
 $("wake").onclick=()=>cv.onclick();
+$("tg").addEventListener("click",()=>setTimeout(()=>$("tg").classList.remove("on"),400));
 function lo(n){const home=n==="Inicio",nw=W<700;document.body.classList.toggle("sec",!home);document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.dataset.n===n));tl=home?{x:.5,y:.42,s:1}:nw?{x:.5,y:.16,s:.4}:{x:.76,y:.42,s:.6}}
 $("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));lo(b.dataset.n)};
 addEventListener("resize",()=>{const b=document.querySelector("#nav .on");if(b)lo(b.dataset.n)});
 $("diag").textContent=SR?"":"Este visor no tiene reconocimiento de voz.";
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body>
 </html>
