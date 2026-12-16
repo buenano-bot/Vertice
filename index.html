@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Vertice</title>
-<meta name="claude:search" content="Vertice es un asistente de voz en español. Fondo negro cuadriculado y una pequeña orbe blanca rodeada de partículas que giran como un agujero negro. Tocas la pantalla, hablas y responde con comandos fijos, sin inteligencia artificial. Pensado para el iPad.">
+<meta name="claude:search" content="Vertice es un asistente de voz en español. Fondo negro cuadriculado y una pequeña orbe blanca rodeada de partículas que giran como un agujero negro. Hablas y responde con voz natural, abre apps, redacta mensajes y conversa con varias IA gratuitas. Pensado para el iPad.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,23 +22,18 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
 #ui{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
 #top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:0;right:0;text-align:center;z-index:2;font-size:13px;letter-spacing:.42em;text-transform:uppercase;color:var(--mut);pointer-events:none}
-#st{font-size:17px;font-weight:500;text-align:center;min-height:1.3em}
-#heard{font-size:13px;color:var(--mut);min-height:1.2em;text-align:center}
-#tg{display:none;background:#fff;color:#111;text-decoration:none;padding:10px 22px;border-radius:999px;font-weight:600;font-size:15px}
-#tg.on{display:block;position:fixed;inset:0;z-index:1;background:transparent;color:transparent;padding:0;border-radius:0;font-size:0;-webkit-tap-highlight-color:transparent}
-.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:460px}
-.chip{background:rgba(255,255,255,.06);color:var(--fg);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 12px;font-size:13px}
-form{display:flex;gap:8px;width:min(92vw,380px)}
-input{flex:1;min-width:0;background:rgba(255,255,255,.06);color:var(--fg);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:9px 14px;font-size:16px}
-button.s{background:#fff;color:#111;border:0;border-radius:999px;padding:0 16px;font-size:15px;font-weight:600}
+#st{font-size:17px;line-height:1.4;font-weight:500;text-align:center;min-height:1.3em;max-width:min(92vw,560px);text-wrap:balance}
+#heard{max-width:min(92vw,560px);font-size:13px;color:var(--mut);min-height:1.2em;text-align:center}
+#tg{display:none}
+#tg.on{display:block;position:fixed;inset:0;z-index:2;color:transparent;font-size:0;-webkit-tap-highlight-color:transparent}
 #diag{font-size:13px;color:var(--mut)}
-#ui{transition:opacity .4s}
-#wake{background:#fff;color:#111;border:0;border-radius:999px;padding:14px 34px;font-size:16px;font-weight:600;letter-spacing:.02em;cursor:pointer;box-shadow:0 0 30px rgba(255,255,255,.25);animation:wk 2.6s ease-in-out infinite}
+#ui{transition:opacity .4s;pointer-events:none}
+#wake{background:#fff;color:#111;border:0;border-radius:999px;padding:14px 34px;font-size:16px;font-weight:600;letter-spacing:.02em;pointer-events:auto;cursor:pointer;box-shadow:0 0 30px rgba(255,255,255,.25);animation:wk 2.6s ease-in-out infinite}
 @keyframes wk{50%{box-shadow:0 0 46px rgba(255,255,255,.55)}}
-body.sec #ui{opacity:0;pointer-events:none}
+body.sec #ui{opacity:0;visibility:hidden}
 #pn{position:fixed;z-index:2;left:calc(env(safe-area-inset-left,0px) + 34px);top:96px;bottom:calc(env(safe-area-inset-bottom,0px) + 175px);width:min(48vw,440px);pointer-events:none}
-.pg{position:absolute;inset:0;opacity:0;transform:translateX(-16px);transition:opacity .45s,transform .45s;pointer-events:none;overflow-y:auto;scrollbar-width:none}
-.pg.on{opacity:1;transform:none;pointer-events:auto}
+.pg{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateX(-16px);transition:opacity .45s,transform .45s;pointer-events:none;overflow-y:auto;scrollbar-width:none}
+.pg.on{opacity:1;visibility:visible;transform:none;pointer-events:auto}
 .pg h2{margin:0 0 6px;font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3em;text-transform:uppercase;color:var(--mut)}
 .pg h3{margin:0 0 22px;font-size:27px;font-weight:600;letter-spacing:-.01em}
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid rgba(255,255,255,.1)}
@@ -52,10 +47,24 @@ body.sec #ui{opacity:0;pointer-events:none}
 .sw.on::after{left:18px;background:#fff}
 .mo{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);letter-spacing:.12em;flex:none}
 .val{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;letter-spacing:.1em;flex:none}
-.bar{width:110px;height:2px;background:rgba(255,255,255,.18);position:relative;flex:none}
-.bar i{position:absolute;left:0;top:0;bottom:0;background:#fff}
-.bar i::after{content:"";position:absolute;right:-3px;top:-3px;width:8px;height:8px;background:#fff}
+.pg button,.pg select,.pg input{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;background:none;border:0;border-radius:0;margin:0;letter-spacing:.08em}
+.row>*:first-child{min-width:0}
+.row button.sw{padding:0;border:1px solid rgba(255,255,255,.35);cursor:pointer}
+.row button.sw.on{border-color:#fff}
+.row button.sw::before{content:"";position:absolute;inset:-14px -12px}
+.row button.tx,.row select{flex:none;border:1px solid rgba(255,255,255,.35);padding:9px 12px;cursor:pointer;text-transform:uppercase}
+.row button.tx:active{background:#fff;color:#111}
+.row select{-webkit-appearance:none;appearance:none;max-width:170px;text-overflow:ellipsis;text-align:center}
+.row select option{color:#111}
+.row input[type=range]{-webkit-appearance:none;appearance:none;width:120px;height:32px;flex:none}
+.row input[type=range]::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.35)}
+.row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-7px;background:#fff}
+.row input[type=password]{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(255,255,255,.35);padding:9px 10px;font-size:16px;letter-spacing:0}
+.row form{display:flex;gap:8px;margin-top:10px}
+.pg .tit{margin:30px 0 8px;font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3em;text-transform:uppercase;color:var(--mut)}
+.pg :focus-visible,#nav :focus-visible,#wake:focus-visible{outline:1px solid #fff;outline-offset:4px}
 @media(max-width:699px){#pn{left:20px;right:20px;width:auto;top:34%;bottom:calc(env(safe-area-inset-bottom,0px) + 165px)}.pg h3{font-size:22px;margin-bottom:14px}.row{padding:10px 0}}
+@media(max-width:899px){#ui{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 165px)}}
 #nav{position:fixed;left:calc(env(safe-area-inset-left,0px) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:3;display:flex;flex-direction:column;gap:15px;align-items:flex-start}
 #nav button{background:none;border:0;padding:0;color:var(--mut);font:500 12px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.28em;text-transform:uppercase;display:flex;align-items:center;gap:11px;cursor:pointer;transition:color .2s}
 #nav button i{width:6px;height:6px;border:1px solid currentColor;display:inline-block;transition:background .2s}
@@ -69,42 +78,34 @@ body.sec #ui{opacity:0;pointer-events:none}
 <div id="top">Vertice</div>
 <nav id="nav"><button class="on" data-n="Inicio"><i></i>Inicio</button><button data-n="Habilidades"><i></i>Habilidades</button><button data-n="Actividad"><i></i>Actividad</button><button data-n="Ajustes"><i></i>Ajustes</button></nav>
 <main id="pn">
-<section class="pg" data-n="Habilidades"><h2>02 / Habilidades</h2><h3>Lo que sabe hacer</h3>
-<div class="row"><div><b>Abrir apps</b><small>Telegram, YouTube, WhatsApp</small></div><span class="sw on"></span></div>
-<div class="row"><div><b>Hora y fecha</b><small>Consultas rápidas por voz</small></div><span class="sw on"></span></div>
-<div class="row"><div><b>Conversar</b><small>Charla natural, con personalidad</small></div><span class="sw on"></span></div>
-<div class="row"><div><b>Redactar textos</b><small>Mensajes y correos</small></div><span class="sw on"></span></div>
-<div class="row"><div><b>Buscar en internet</b><small>Respuestas con fuentes</small></div><span class="sw"></span></div>
-<div class="row"><div><b>Recordatorios</b><small>Con los Atajos de Apple</small></div><span class="sw" data-atajo></span></div>
-<div class="row"><div><b>Música</b><small>Con los Atajos de Apple</small></div><span class="sw" data-atajo></span></div>
-<div class="row"><div><b>Notas y temporizador</b><small>Con los Atajos de Apple</small></div><span class="sw" data-atajo></span></div>
-</section>
-<section class="pg" data-n="Actividad"><h2>03 / Actividad</h2><h3>Lo que ha hecho hoy</h3>
-<div class="row"><div><b>Abrió Telegram</b><small>Comando de voz</small></div><span class="mo">09:12</span></div>
-<div class="row"><div><b>Dijo la hora</b><small>Comando de voz</small></div><span class="mo">09:14</span></div>
-<div class="row"><div><b>Abrió YouTube</b><small>Botón rápido</small></div><span class="mo">10:03</span></div>
-<div class="row"><div><b>Redactó un mensaje</b><small>Para ti, sin enviar</small></div><span class="mo">10:41</span></div>
-<div class="row dim"><div><b>No entendió un comando</b><small>Se repitió la escucha</small></div><span class="mo">11:20</span></div>
-<div class="row"><div><b>Charló contigo</b><small>6 intercambios</small></div><span class="mo">11:32</span></div>
-</section>
+<section class="pg" data-n="Habilidades"><h2>02 / Habilidades</h2><h3>Lo que sabe hacer</h3><div id="hab"></div></section>
+<section class="pg" data-n="Actividad"><h2>03 / Actividad</h2><h3>Lo que ha hecho hoy</h3><div id="act"></div></section>
 <section class="pg" data-n="Ajustes"><h2>04 / Ajustes</h2><h3>A tu manera</h3>
-<div class="row"><div><b>Voz</b><small>La que te habla</small></div><span class="val">ESPAÑOL · ES</span></div>
-<div class="row"><div><b>Velocidad de voz</b><small>Qué tan rápido responde</small></div><span class="bar"><i style="width:58%"></i></span></div>
-<div class="row"><div><b>Sensibilidad del micrófono</b><small>Cuánto le cuesta oírte</small></div><span class="bar"><i style="width:72%"></i></span></div>
-<div class="row"><div><b>Escucha continua</b><small>Sigue atento tras responder</small></div><span class="sw on"></span></div>
-<div class="row"><div><b>Respuestas habladas</b><small>Si no, solo en pantalla</small></div><span class="sw on"></span></div>
-<div class="row"><div><b>Idioma</b><small>De la interfaz</small></div><span class="val">ESPAÑOL</span></div>
-<div class="row" id="atajosRow" style="cursor:pointer"><div><b>Atajos de Apple</b><small>Enciéndelo cuando tengas el atajo Vertice</small></div><span class="sw" id="atajosSw"></span></div>
-<div class="row" id="directoRow" style="cursor:pointer"><div><b>Atajos sin tocar</b><small>Prueba: lanzarlos sin tocar la pantalla</small></div><span class="sw" id="directoSw"></span></div>
-<div class="row" id="claves" style="cursor:pointer"><div><b>Claves de IA</b><small>Se guardan solo en este iPad</small></div><span class="val">EDITAR</span></div>
+<div class="row"><div><b>Voz humana</b><small id="vhTx"></small></div><button class="sw" data-aj="humana" aria-label="Voz humana"></button></div>
+<div class="row"><div><b>Voz</b><small>La que te habla</small></div><select id="vozSel" aria-label="Voz"></select></div>
+<div class="row"><div><b>Acento</b><small>Para hablar y para entenderte</small></div><select id="aceSel" aria-label="Acento"><option value="es-ES">España</option><option value="es-MX">México</option><option value="es-US">Latino</option></select></div>
+<div class="row"><div><b>Velocidad de voz</b><small id="velTx"></small></div><input type="range" id="vel" min="0.8" max="1.4" step="0.05" aria-label="Velocidad de voz"></div>
+<div class="row"><div><b>Cómo suena</b><small id="prTx">Escucha la voz elegida</small></div><button class="tx" id="probar">Probar</button></div>
+<div class="row"><div><b>Pausa al hablar</b><small id="pauTx"></small></div><input type="range" id="pau" min="600" max="2500" step="100" aria-label="Pausa al hablar"></div>
+<div class="row"><div><b>Escucha continua</b><small>Sigue atento tras responder</small></div><button class="sw" data-aj="continua" aria-label="Escucha continua"></button></div>
+<div class="row"><div><b>Respuestas habladas</b><small>Si no, solo en pantalla</small></div><button class="sw" data-aj="hablada" aria-label="Respuestas habladas"></button></div>
+<div class="row"><div><b>Despertar al abrir</b><small>Escucha sin tocar el botón</small></div><button class="sw" data-aj="auto" aria-label="Despertar al abrir"></button></div>
+<div class="row"><div><b>Oír desde otras apps</b><small id="fuTx"></small></div><button class="sw" data-aj="fuera" aria-label="Oír desde otras apps"></button></div>
+<div class="tit">Atajos de Apple</div>
+<div class="row"><div><b>Usar Atajos</b><small>Enciéndelo cuando tengas el atajo Vertice</small></div><button class="sw" id="atajosSw" aria-label="Usar Atajos"></button></div>
+<div class="row"><div><b>Atajos sin tocar</b><small>Prueba: lanzarlos sin tocar la pantalla</small></div><button class="sw" id="directoSw" aria-label="Atajos sin tocar"></button></div>
+<div class="tit">Cerebro</div>
+<div class="row"><div style="flex:1"><b>Clave de Gemini</b><small id="k-gemini"></small><form data-k="gemini"><input type="password" autocomplete="off" aria-label="Clave de Gemini" placeholder="Pegar clave"><button class="tx">Guardar</button></form></div></div>
+<div class="row"><div style="flex:1"><b>Clave de OpenRouter</b><small id="k-openrouter"></small><form data-k="openrouter"><input type="password" autocomplete="off" aria-label="Clave de OpenRouter" placeholder="Pegar clave"><button class="tx">Guardar</button></form></div></div>
+<div class="row"><div><b>Memoria</b><small id="memTx"></small></div><button class="tx" id="memBo">Borrar</button></div>
 </section>
 </main>
-<div id="ver">v0.3 · con Atajos</div>
+<div id="ver">v0.4</div>
+<a id="tg" href="tg://" target="_blank" rel="noopener"></a>
 <div id="ui">
 <button id="wake">Despertar</button>
-<div id="st"></div>
+<div id="st" role="status"></div>
 <div id="heard"></div>
-<a id="tg" href="tg://" target="_blank" rel="noopener">Abrir Telegram</a>
 <div id="diag"></div>
 </div>
 <script src="cerebro.js"></script>
@@ -123,7 +124,7 @@ for(let i=0;i<N;i++){
     P.push({t:0,r,a:Math.random()*6.283,k:(.55+Math.random()*.25)/Math.pow(r/40,1.5),c:.3,s:.4+Math.random()*1,o:.25+Math.random()*.5,z:(Math.random()-.5)*10,w:Math.random()*6.283})}
 }
 let lay={x:.5,y:.42,s:1},tl={x:.5,y:.42,s:1};
-let state="idle",lvl=0,speed=1,shrink=1,pulse=0,T=0,rot=0,last=performance.now();
+let suave=0,state="idle",lvl=0,speed=1,shrink=1,pulse=0,T=0,rot=0,last=performance.now();
 const TG={thinking:[2.6,.72,.5],idle:[1,1,0],listening:[1.9,.78,.35],speaking:[1.5,1.08,.7],done:[1.2,.95,.15]};
 function frame(now){
   const dt=Math.min((now-last)/1000,.05);last=now;T+=dt;
@@ -136,19 +137,19 @@ function frame(now){
   const ox=(Math.sin(T*.6)*4+Math.sin(T*1.7)*1.6)*sc,oy=(Math.cos(T*.8)*3+Math.sin(T*1.3)*1.2)*sc;
   const cx=cx0+ox*.35,cy=cy0+oy*.35,bx=cx0+ox,by=cy0+oy;
   g.clearRect(0,0,W,H);
-  const beat=state==="speaking"?Math.sin(T*11)*.5+.5:0;
+  const nv=Voz.nivel(),beat=state==="speaking"?(nv===null?Math.sin(T*11)*.5+.5:nv):0;suave+=(beat-suave)*Math.min(dt*18,1);
   const pts=[];
   for(const p of P){
     let a;
     if(p.t){a=p.arm*6.2832/ARMS+3*Math.log(p.r/50)+p.off+rot+Math.sin(T*.8+p.w)*.04}
     else{p.a+=p.k*speed*dt*2.4;a=p.a}
-    const rr=p.r*shrink*sc*(1+beat*.06*lvl)+Math.sin(T*1.3+p.w)*1.2;
+    const rr=p.r*shrink*sc*(1+suave*.06*lvl)+Math.sin(T*1.3+p.w)*1.2;
     const x0=Math.cos(a)*rr,y0=Math.sin(a)*rr*.42+p.z*sc;
     pts.push({x:cx+x0*ct-y0*st,y:cy+x0*st+y0*ct,p,f:Math.sin(a)>0})
   }
   const draw=f=>{for(const q of pts){if(q.f!==f)continue;const near=1-Math.min(q.p.r/190,1);g.globalAlpha=Math.min(1,q.p.o*(.5+near*.7)*(.35+.65*q.p.c)*(f?1:.7));g.fillStyle=near>.5?"#fff":"#c9ccd8";g.beginPath();g.arc(q.x,q.y,q.p.s*sc*(.7+near*.5),0,6.283);g.fill()}};
   draw(false);
-  const R=(7+lvl*4+beat*3)*Math.max(sc,.8)*(1+.04*Math.sin(T*1.6));
+  const R=(7+lvl*4+suave*4)*Math.max(sc,.8)*(1+.04*Math.sin(T*1.6));
   g.globalAlpha=1;
   let gr=g.createRadialGradient(bx,by,0,bx,by,R*7);
   gr.addColorStop(0,"rgba(255,255,255,"+(.38+lvl*.25)+")");gr.addColorStop(.25,"rgba(255,255,255,.1)");gr.addColorStop(1,"rgba(255,255,255,0)");
@@ -158,108 +159,275 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
+/* ---------- ajustes guardados en este iPad ---------- */
+const lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},graba=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const AJ=Object.assign({humana:true,vozH:"Algieba",vozS:"",acento:"es-ES",rate:1.05,pausa:1100,continua:true,hablada:true,auto:true,fuera:false,ciudad:"",hab:{}},lee("vertice.ajustes",{}));
+const INSTALADA=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+const guarda=()=>{graba("vertice.ajustes",AJ);Object.assign(Voz.op,{humana:AJ.humana,voz:AJ.vozH,sistema:AJ.vozS,acento:AJ.acento,velocidad:AJ.rate})};guarda();
+const HAB=[["apps","Abrir apps","Telegram, YouTube, WhatsApp y 20 más"],["ia","Conversar","Charla con la IA y recuerda lo que le pidas"],["redactar","Redactar mensajes","Telegram, WhatsApp, correo y SMS"],["buscar","Buscar","Google, YouTube y rutas en Mapas"],["clima","El tiempo","Pronóstico de cualquier ciudad"],["avisos","Temporizadores","Con Vertice abierto"],["cuentas","Cuentas","Sumas, porcentajes, raíces"],["hora","Hora y fecha","Consultas rápidas"],["juegos","Chistes, dado y moneda","Lo imprescindible"]];
+const puede=h=>!h||AJ.hab[h]!==false;
+/* ---------- actividad real ---------- */
+const hoy=()=>new Date().toDateString();
+let ACT=lee("vertice.actividad",{d:hoy(),l:[]});
+function anota(t,s,d){if(ACT.d!==hoy())ACT={d:hoy(),l:[]};ACT.l.unshift({t,s:(document.hidden?"Desde otra app · ":"")+(s||""),d:!!d,h:new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})});ACT.l.length=Math.min(ACT.l.length,80);graba("vertice.actividad",ACT);pintaAct()}
 /* ---------- voz y comandos fijos ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,active=false,busy=false;
+let rec=null,active=false,busy=false,turno=0,errs=0,abrioMic=false,relisten=null,ultimo="",lock=null;
 const L={idle:"",listening:"Te escucho…",speaking:"…",done:""};
-function setS(s,t){state=s;$("st").textContent=t||L[s];$("wake").style.display=active?"none":"inline-block"}
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-const app=(url,name,say)=>({say:say||("Va, abriendo "+name+"."),act:gs=>{$("tg").href=url;$("tg").textContent="Abrir "+name;$("tg").classList.add("on");clearTimeout(window.tgT);window.tgT=setTimeout(()=>$("tg").classList.remove("on"),20000);if(gs)try{window.open(url,"_top")}catch(e){}}});
+const aviso=t=>{$("diag").textContent=t};
+function setS(s,t){state=s;$("st").textContent=t||L[s]||"";$("wake").style.display=(active&&abrioMic)||busy?"none":"inline-block"}
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const enc=encodeURIComponent,pick=a=>a[Math.floor(Math.random()*a.length)],mayus=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function ofrece(url,name){const a=$("tg");a.href=url;a.setAttribute("aria-label","Abrir "+name);a.classList.add("on");$("heard").textContent="Toca la pantalla para abrir "+name;clearTimeout(ofrece.t);ofrece.t=setTimeout(retira,20000)}
+function retira(){if($("tg").classList.contains("on")){$("tg").classList.remove("on");$("heard").textContent=""}}
+const app=(url,name,say,log)=>({say:say||("Va, abriendo "+name+"."),log:log||"Abrió "+name,act:()=>ofrece(url,name)});
 const APPS=[["telegram","tg://","Telegram"],["youtube|you tube","youtube://","YouTube"],["whatsapp|wasap|guasap","whatsapp://","WhatsApp"],["instagram|insta","instagram://","Instagram"],["spotify","spotify://","Spotify"],["mapas|maps","maps://","Mapas"],["mensajes|sms","sms:","Mensajes"],["correo|mail","message://","Correo"],["gmail","googlegmail://","Gmail"],["fotos","photos-redirect://","Fotos"],["notas","mobilenotes://","Notas"],["calendario","calshow://","Calendario"],["facetime","facetime://","FaceTime"],["musica","music://","Música"],["chrome","googlechrome://","Chrome"],["netflix","nflx://","Netflix"],["tiktok|tik tok","tiktok://","TikTok"],["twitter|equis","twitter://","X"],["facebook","fb://","Facebook"],["discord","discord://","Discord"],["amazon","amazon://","Amazon"],["uber","uber://","Uber"],["waze","waze://","Waze"],["atajos","shortcuts://","Atajos"]];
-const enc=encodeURIComponent,pick=a=>a[Math.floor(Math.random()*a.length)];
-const JOKES=["¿Por qué el ordenador fue al médico? Porque tenía un virus.","Mi wifi y yo tenemos algo en común: los dos nos desconectamos justo cuando más se nos necesita.","¿Qué le dice un bit a otro bit? Nos vemos en el bus.","Dicen que soy un asistente sin cerebro. Qué ofensa, tengo expresiones regulares.","¿Cómo se despide un químico? Ácido un placer."];
-function timerSay(t){if(busy){setTimeout(()=>timerSay(t),3000);return}busy=true;try{rec&&rec.abort()}catch(e){}speak(t)}
+const JOKES=["¿Por qué el ordenador fue al médico? Porque tenía un virus.","Mi wifi y yo tenemos algo en común: los dos nos desconectamos justo cuando más se nos necesita.","¿Qué le dice un bit a otro bit? Nos vemos en el bus.","Tengo tres cerebros y los tres gratis. Se nota, ¿verdad?","¿Cómo se despide un químico? Ácido un placer."];
 function calc(raw){let s=raw.toLowerCase().replace(/,/g,".").replace(/cu[aá]nto es|cu[aá]nto son|calcula/g,"").replace(/(?:el\s+)?(\d+(?:\.\d+)?)\s*(?:por ciento|%)\s*de\s*(\d+(?:\.\d+)?)/g,"($1/100*$2)").replace(/(?:la\s+)?ra[ií]z\s*(?:cuadrada\s*)?de\s*(\d+(?:\.\d+)?)/g,"($1**0.5)").replace(/(\d+(?:\.\d+)?)\s*al cuadrado/g,"($1**2)").replace(/(\d+(?:\.\d+)?)\s*al cubo/g,"($1**3)").replace(/(\d+(?:\.\d+)?)\s*(?:elevado a|a la)\s*(\d+(?:\.\d+)?)/g,"($1**$2)").replace(/dividido entre|dividido por|entre/g,"/").replace(/multiplicado por|por|×|\bx\b/g,"*").replace(/\bm[aá]s\b/g,"+").replace(/\bmenos\b/g,"-").replace(/[?¿!¡=]/g,"").trim();if(!/^[0-9.+\-*\/() ]+$/.test(s)||!/\d/.test(s))return null;try{const v=Function('"use strict";return ('+s+')')();return isFinite(v)?Math.round(v*1e6)/1e6:null}catch(e){return null}}
-const CMDS=[
- {re:/^(para|callate|silencio|adios|basta)\b/,run:()=>({say:"Vale, me callo.",stop:true})},
- {re:/(temporizador|cronometro|alarma|avisame|recuerdame).*?(\d+)\s*(segundo|minuto|hora)/,run:m=>{const n=+m[2],u=m[3],ms=n*({segundo:1e3,minuto:6e4,hora:36e5}[u]),p=n===1?"":"s";setTimeout(()=>timerSay("Oye, ya pasaron "+n+" "+u+p+"."),ms);return{say:"Listo, te aviso en "+n+" "+u+p+". Deja Vertice abierto."}}},
- {re:/(\b(cuanto es|cuanto son|calcula)\b|\braiz\b|por ciento|al cuadrado|al cubo|elevado a)/,run:(m,t,raw)=>{const v=calc(raw);return v===null?{say:"No pude hacer esa cuenta."}:{say:"Son "+String(v).replace(".",",")+"."}}},
- {re:/(busca|buscar|buscame)\s+(.+?)\s+en youtube/,run:m=>app("youtube://www.youtube.com/results?search_query="+enc(m[2]),"YouTube","Buscando "+m[2]+" en YouTube.")},
- {re:/(llevame a|como llego a|como ir a|ruta a|navega a|direcciones a|busca en mapas)\s+(.+)/,run:m=>app("maps://?daddr="+enc(m[2]),"Mapas","Te llevo a "+m[2]+".")},
- {re:/(busca|buscar|buscame|googlea|investiga)\s+(.+?)(\s+en google)?$/,run:m=>app("https://www.google.com/search?q="+enc(m[2]),"Google","Buscando "+m[2]+".")},
- {re:/(abre|abrir|abreme|lanza|inicia|ejecuta|pon)\s+(.+)/,run:m=>{const a=APPS.find(a=>new RegExp("\\b("+a[0]+")\\b").test(m[2]));return a?app(a[1],a[2]):{say:"Esa app todavía no la sé abrir."}}},
- {re:/\bhora\b/,run:()=>({say:"Son las "+new Date().toLocaleTimeString("es-ES",{hour:"numeric",minute:"2-digit"})+"."})},
- {re:/(que dia|fecha)/,run:()=>({say:"Hoy es "+new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+"."})},
- {re:/(moneda|cara o cruz)/,run:()=>({say:"Ha salido "+pick(["cara","cruz"])+"."})},
- {re:/\bdado\b/,run:()=>({say:"Ha salido el "+(1+Math.floor(Math.random()*6))+"."})},
- {re:/chiste/,run:()=>({say:pick(JOKES)})},
- {re:/(buenos dias|buenas tardes|buenas noches)/,run:m=>({say:m[1].replace(/^./,c=>c.toUpperCase())+". Aquí estoy."})},
- {re:/^(gracias|muchas gracias)/,run:()=>({say:"De nada. Para eso estoy."})},
- {re:/(como estas|que tal)/,run:()=>({say:"Girando, como siempre. ¿Y tú?"})},
- {re:/(que puedes hacer|ayuda|comandos)/,run:()=>({say:"Puedo abrir apps, buscar en Google, YouTube o Mapas, hacer cuentas, poner temporizadores, tirar un dado o una moneda y contarte chistes."+(window.Atajos&&Atajos.activo()?" Y con los Atajos: recordatorios, notas, mensajes de Telegram, música y cualquier atajo tuyo por su nombre.":"")})},
- {re:/(quien eres|como te llamas)/,run:()=>({say:"Soy Vertice. Todavía sin cerebro, pero con muy buen estilo."})},
- {re:/^(hola|buenas|hey|ey)\b/,run:()=>({say:"Hola. Aquí estoy, girando."})}
-];
-async function exec(raw,gs){
-  $("tg").classList.remove("on");busy=true;try{rec&&rec.abort()}catch(e){}
-  $("heard").textContent="Oí: “"+raw+"”";
-  const t=norm(raw);let r=null;
-  const ao=window.Atajos&&Atajos.interpretar(raw); /* ATAJOS: acciones en el iPad */
-  if(ao)r=atajoR(Atajos.preparar(ao));
-  if(!r){const c=CMDS.find(c=>c.re.test(t)),m=c&&c.re.exec(t);r=c?c.run(m,t,raw):null}
-  if(!r){ /* CEREBRO: si no es un comando fijo, pregunta a la IA */
-    setS("thinking","Pensando…");
-    const txt=window.Cerebro?await Cerebro.preguntar(raw):null;
-    if(!active){busy=false;return}
-    const ai=txt&&window.Atajos&&Atajos.desdeIA(txt); /* ATAJOS: la IA pidió una acción */
-    r=ai?atajoR(Atajos.preparar(ai)):{say:txt||"Ahora mismo no me llega ninguna IA. Prueba en un rato."};
+/* temporizadores: se guardan, así que sobreviven a recargar Vertice */
+let AV=lee("vertice.avisos",[]);
+const dura=s=>{const u=(n,w)=>n?[n+" "+w+(n===1?"":"s")]:[];return[...u(Math.floor(s/3600),"hora"),...u(Math.floor(s%3600/60),"minuto"),...u(s%60,"segundo")].join(" y ")};
+setInterval(()=>{if(busy||!AV.length)return;const i=AV.findIndex(a=>a.en<=Date.now());if(i<0)return;const a=AV.splice(i,1)[0];graba("vertice.avisos",AV);
+  const t=a.txt?"Oye, te recuerdo: "+a.txt+".":"Oye, ya pasaron "+dura(a.s)+".";anota("Te avisó",a.txt||dura(a.s));++turno;busy=true;parado();decir(t)},1000);
+function temporizador(raw){
+  const t=Atajos.numeros(norm(raw)),m=/(\d+) (segundo|minuto|hora)s?( y media)?\b/.exec(t);if(!m)return null;
+  const s=Math.round((+m[1]+(m[3]?.5:0))*{segundo:1,minuto:60,hora:3600}[m[2]]);if(!(s>0&&s<=86400))return{say:"Eso es demasiado para un temporizador."};
+  const q=/recuerdame/.test(t)?Atajos.cuandoDe(Atajos.numeros(Atajos.limpio(raw)).replace(/^.*?recu[eé]rdame\s+/,"")).resto:"";
+  AV.push({en:Date.now()+s*1000,s,txt:q});graba("vertice.avisos",AV);
+  return{say:q?"Listo, en "+dura(s)+" te recuerdo "+q+". Deja Vertice abierto.":"Temporizador de "+dura(s)+" en marcha. Deja Vertice abierto.",log:"Puso un temporizador",det:dura(s)}
+}
+/* el tiempo: Open-Meteo, gratis y sin clave */
+const CIELO=c=>c===0?"despejado":c<3?"con algunas nubes":c===3?"nublado":c<50?"con niebla":c<60?"con llovizna":c<70?"con lluvia":c<80?"con nieve":c<83?"con chubascos":c<87?"con nieve":"con tormenta";
+async function clima(raw){
+  const t=norm(raw),man=/\bmanana\b/.test(t),c=/\ben\s+(.+?)(?:\s+(?:hoy|ma[ñn]ana|ahora|esta (?:tarde|noche)))?[\s?.!]*$/i.exec(raw),ciudad=c?c[1].trim():AJ.ciudad;
+  if(!ciudad)return{say:"¿De qué ciudad? Dime: qué tiempo hace en Guayaquil, por ejemplo, y me la quedo."};
+  const trae=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(7000)});if(!r.ok)throw 0;return r.json()};
+  try{
+    const g=((await trae("https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name="+enc(ciudad))).results||[])[0];
+    if(!g)return{say:"No encuentro "+ciudad+" en el mapa."};
+    const w=await trae("https://api.open-meteo.com/v1/forecast?latitude="+g.latitude+"&longitude="+g.longitude+"&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2");
+    AJ.ciudad=g.name;guarda();
+    const i=man?1:0,d=w.daily,x=v=>Math.round(v),ll=d.precipitation_probability_max[i];
+    return{say:(man?"Mañana en "+g.name+" estará "+CIELO(d.weather_code[1]):"En "+g.name+" hay "+x(w.current.temperature_2m)+" grados y está "+CIELO(w.current.weather_code))+", entre "+x(d.temperature_2m_min[i])+" y "+x(d.temperature_2m_max[i])+" grados"+(ll>=20?", con un "+ll+" por ciento de probabilidad de lluvia.":"."),log:"Miró el tiempo",det:g.name}
+  }catch(e){return{say:"No pude consultar el tiempo. Puede que sea la conexión."}}
+}
+/* redactar: deja el texto escrito en la app; tú eliges el chat y envías */
+const DEST={telegram:["Telegram",t=>"tg://msg?text="+enc(t)],whatsapp:["WhatsApp",t=>"whatsapp://send?text="+enc(t)],correo:["Correo",t=>"mailto:?body="+enc(t)],sms:["Mensajes",t=>"sms:&body="+enc(t)]};
+function pideRedactar(raw){
+  const s=raw.replace(/^(?:por favor|puedes|quiero que|necesito que)\s+/i,"").trim();
+  if(!/^(?:m[aá]nda|env[ií]a|escr[ií]b|redact|dile\b)/i.test(s))return null;
+  const t=norm(s),k=/\b(whatsapp|whats app|wasap|guasap)\b/.test(t)?"whatsapp":/\btelegram\b/.test(t)?"telegram":/\b(correo|mail|email)\b/.test(t)?"correo":/\bsms\b/.test(t)?"sms":/\bmensaje\b/.test(t)||/^dile\b/.test(t)?"telegram":"";
+  if(!k)return null;
+  const sin=s.replace(/\s*\b(?:por|en|de)\s+(?:telegram|whats\s?app|wasap|guasap|correo|e-?mail|sms)\b/gi,"");
+  const c=/\s(?:(?:que diga|que ponga|diciendo|diciéndole)(?:\s+que)?|que)[\s:,]+(.+)$/i.exec(sin),cab=c?sin.slice(0,c.index):sin,p=/\sa\s+(?!pedir|decir)(.+?)(?=\s+(?:para|sobre)\b|$)/i.exec(cab);
+  return{k,texto:c?mayus(c[1].trim()):"",para:p?mayus(p[1].trim()):"",s}
+}
+async function redactar(o){
+  const[name,url]=DEST[o.k];let txt=o.texto;
+  if(o.k==="telegram"&&txt&&Atajos.activo())return atajoR(Atajos.preparar(Atajos.validar({accion:"telegram",para:o.para,texto:txt})));
+  if(!txt){
+    if(!puede("ia")||!Cerebro.listas())return{say:"Dime también qué quieres que ponga. Por ejemplo: que llego en diez minutos."};
+    setS("thinking","Redactando…");
+    txt=await Cerebro.preguntar(o.s,{largo:true,sistema:"Redactas mensajes en español en nombre de Bruno, en primera persona. Devuelve solo el texto listo para enviar, sin comillas, sin asunto, sin explicaciones y sin inventar datos. Tono natural."+(o.k==="correo"?"":" Breve, como un chat.")});
+    if(!txt)return{say:"No me llegó ninguna IA para redactarlo. Díctamelo y lo dejo puesto."}
   }
-  if(r.act)r.act(gs);
-  speak(r.say,r.stop)
+  return app(url(txt),name,"Te lo dejo escrito en "+name+(o.para?" para "+o.para:"")+". Tú lo envías.","Redactó un mensaje",name)
+}
+const trasVerbo=(raw,re)=>{const m=re.exec(raw);return m?m[1].replace(/[\s?.!]+$/,""):""};
+const CMDS=[
+ {h:"avisos",re:/\b(cancela|quita|borra|para)\b.*\b(temporizador|avisos?)\b/,run:()=>{const n=AV.length;AV=[];graba("vertice.avisos",AV);return{say:n?"Cancelado.":"No había ninguno en marcha."}}},
+ {h:"avisos",re:/cuanto (le )?(falta|queda).*\btemporizador/,run:()=>AV.length?{say:"Te aviso en "+(q=>dura(q>90?Math.ceil(q/60)*60:Math.max(1,Math.round(q))))((Math.min(...AV.map(a=>a.en))-Date.now())/1000)+"."}:{say:"No hay ningún temporizador."}},
+ {h:"avisos",re:/\b(temporizador|cronometro|alarma|avisame|recuerdame)\b/,run:(m,t,raw)=>temporizador(raw)},
+ {h:"cuentas",re:/(\b(cuanto es|cuanto son|calcula)\b|\braiz\b|por ciento|al cuadrado|al cubo|elevado a)/,run:(m,t,raw)=>{const v=calc(raw);return v===null?null:{say:"Son "+v.toLocaleString("es-ES",{maximumFractionDigits:4,useGrouping:false})+".",log:"Hizo una cuenta",det:raw}}},
+ {h:"buscar",re:/^(?:por favor |puedes |quiero )?(?:busca|buscar|buscame) (.+?) en youtube$/,run:(m,t,raw)=>{const q=trasVerbo(raw,/busca\S*\s+(.+?)\s+en you\s?tube/i)||m[1];return app("youtube://www.youtube.com/results?search_query="+enc(q),"YouTube","Buscando "+q+" en YouTube.","Buscó en YouTube",q)}},
+ {h:"buscar",re:/^(llevame a|como llego a|como ir a|ruta a|navega a|direcciones a|busca en mapas) (.+)/,run:(m,t,raw)=>{const q=trasVerbo(raw,/(?:\sa|mapas)\s+(.+)/i)||m[2];return app("maps://?daddr="+enc(q),"Mapas","Te llevo a "+q+".","Buscó una ruta",q)}},
+ {h:"buscar",re:/^(?:por favor |puedes |quiero )?(?:busca|buscar|buscame|googlea|investiga) (.+)/,run:(m,t,raw)=>{const q=(trasVerbo(raw,/(?:busca\S*|googlea|investiga)\s+(.+)/i)||m[1]).replace(/^en (google|internet)\s+|\s+en (google|internet)$/gi,"");return app("https://www.google.com/search?q="+enc(q),"Google","Buscando "+q+".","Buscó en Google",q)}},
+ {h:"apps",re:/\b(abre|abrir|abreme|lanza|inicia|pon|ponme)\s+(.+)/,run:m=>{const a=APPS.find(a=>new RegExp("\\b("+a[0]+")\\b").test(m[2]));return a?app(a[1],a[2]):/^abr/.test(m[1])?{say:"Esa app todavía no la sé abrir.",log:"No supo abrir una app",det:m[2],mal:1}:null}},
+ {h:"hora",re:/\b(que hora es|dime la hora|tienes hora|la hora)$/,run:()=>({say:"Son las "+new Date().toLocaleTimeString("es-ES",{hour:"numeric",minute:"2-digit"})+".",log:"Dijo la hora"})},
+ {h:"hora",re:/\b(que dia es( hoy)?|que fecha es( hoy)?|a que dia estamos|la fecha)$/,run:()=>({say:"Hoy es "+new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+".",log:"Dijo la fecha"})},
+ {h:"clima",re:/\b(que (clima|tiempo|temperatura) (hace|hay|hara|habra)|(el clima|el pronostico)|va a llover|llovera|como (esta|estara) el (clima|tiempo))\b/,run:(m,t,raw)=>clima(raw)},
+ {h:"juegos",re:/(lanza|tira|echa).*\bmoneda\b|cara o cruz/,run:()=>({say:"Ha salido "+pick(["cara","cruz"])+".",log:"Lanzó una moneda"})},
+ {h:"juegos",re:/(lanza|tira|echa).*\bdado\b/,run:()=>({say:"Ha salido el "+(1+Math.floor(Math.random()*6))+".",log:"Tiró un dado"})},
+ {h:"juegos",re:/\b(cuentame|dime|otro|un) (un )?chiste\b/,run:()=>({say:pick(JOKES),log:"Contó un chiste"})},
+ {re:/^(recuerda|acuerdate de|acuerdate|ten en cuenta|memoriza) que .+/,run:(m,t,raw,en)=>{if(en)return{say:"Eso dímelo de viva voz."};Cerebro.recuerdos.guardar(trasVerbo(raw,/\sque\s+(.+)/i));pintaAj();return{say:"Anotado. No se me olvida.",log:"Guardó un recuerdo"}}},
+ {re:/^que (sabes|recuerdas) (de|sobre) mi$/,run:()=>{const r=Cerebro.recuerdos.todos();return{say:r.length?"Me has contado esto: "+r.slice(-8).join("; ")+".":"Todavía nada. Dime: recuerda que, y lo que quieras."}}},
+ {re:/^(olvida(lo)? todo|borra tu memoria)$/,run:(m,t,raw,en)=>{if(en)return{say:"Eso dímelo de viva voz."};Cerebro.recuerdos.borrar();Cerebro.olvidar();pintaAj();return{say:"Borrado. Encantado de conocerte.",log:"Borró su memoria"}}},
+ {re:/^(repite|repitelo|que has dicho|que dijiste|como has dicho)$/,run:()=>({say:ultimo||"No había dicho nada."})},
+ {re:/^(buenos dias|buenas tardes|buenas noches)$/,run:m=>({say:({"buenos dias":"Buenos días"}[m[1]]||mayus(m[1]))+". Aquí estoy."})},
+ {re:/^(muchas )?gracias$/,run:()=>({say:"De nada. Para eso estoy."})},
+ {re:/^(que puedes hacer|que sabes hacer|ayuda|comandos)$/,run:()=>({say:"Abro apps, busco en Google, YouTube y Mapas, redacto mensajes, te digo el tiempo, hago cuentas y pongo temporizadores."+(Atajos.activo()?" Con los Atajos, también recordatorios, notas y música.":"")+" Y si no es nada de eso, charlamos."})},
+ {re:/^(quien eres|como te llamas)$/,run:()=>({say:"Soy Vertice. Vivo en tu iPad y giro mucho."})},
+ {re:/^(hola|buenas|hey|ey)$/,run:()=>({say:pick(["Hola. Aquí estoy, girando.","Hola, Bruno. Dime.","Aquí me tienes."])})}
+];
+const CALLA=/^(para|parate|callate|silencio|adios|basta|duermete|descansa|hasta luego)( (ya|vertice|por favor|un rato))*$/;
+/* enlace = la frase llegó por un enlace (#di=…), no por tu voz: nunca lanza atajos sola ni toca la memoria */
+async function exec(raw,enlace){
+  const yo=++turno;busy=true;parado();Cerebro.cancelar();retira();
+  raw=raw.trim().replace(/^(?:(?:oye|hey|ok|hola)[\s,]+)?v[eé]rtices?\b[\s,.:;!]*/i,"");
+  $("heard").textContent=raw?"Oí: “"+raw+"”":"";
+  const t=norm(raw);let r=null;
+  if(!t)r={say:pick(["Dime.","Aquí estoy.","Te escucho."])};
+  else if(CALLA.test(t))r={say:"Vale, me callo. Toca para despertarme.",stop:true,log:"Se fue a dormir"};
+  if(!r){const o=pideRedactar(raw);if(o)r=puede("redactar")?await redactar(o):apagada("Redactar mensajes")}
+  if(!r&&!(enlace&&/\batajo\b/.test(t))){const ao=Atajos.interpretar(raw);if(ao)r=atajoR(Atajos.preparar(ao))} /* ATAJOS */
+  if(!r)for(const c of CMDS){const m=c.re.exec(t);if(!m)continue;
+    if(!puede(c.h)){r=apagada(HAB.find(h=>h[0]===c.h)[1]);break}
+    r=await c.run(m,t,raw,enlace);if(r)break}
+  if(!r&&!Atajos.activo()){const ao=Atajos.interpretar(raw,null,true);if(ao&&ao.accion!=="temporizador")r={say:"Eso lo hago con los Atajos de Apple, y los tienes apagados. Enciéndelos en Ajustes.",log:"Necesitaba los Atajos",det:raw,mal:1}}
+  if(!r&&yo===turno)r=await piensa(raw,yo); /* CEREBRO: si no es un comando fijo, pregunta a la IA */
+  if(yo!==turno||!r)return; /* me interrumpiste mientras pensaba */
+  if(r.log)anota(r.log,r.det||raw,r.mal);
+  if(r.act)r.act();
+  decir(r.say,{stop:r.stop,luego:enlace?null:r.luego})
+}
+const apagada=n=>({say:"Eso lo tienes apagado en Habilidades.",log:"Habilidad apagada",det:n,mal:1});
+async function piensa(raw){
+  if(!puede("ia"))return{say:"No conozco ese comando, y la conversación está apagada en Habilidades.",log:"No entendió un comando",mal:1};
+  if(!Cerebro.listas())return{say:"Para eso necesito un cerebro. Pon tu clave de Gemini en Ajustes; es gratis.",log:"Sin clave de IA",mal:1};
+  setS("thinking","Pensando…");
+  const txt=await Cerebro.preguntar(raw);
+  if(!txt)return{say:navigator.onLine===false?"Estamos sin internet.":"Ahora mismo no me responde ninguna IA. Prueba en un rato.",log:"Ninguna IA respondió",mal:1};
+  const ai=Atajos.activo()&&Atajos.desdeIA(txt); /* ATAJOS: la IA pidió una acción */
+  if(ai)return atajoR(Atajos.preparar(ai));
+  if(/"accion"/.test(txt))return{say:"Entendí que quieres que haga algo, pero no qué. Dímelo de otra forma.",log:"No entendió una acción",mal:1};
+  return{say:txt,log:"Charló contigo"}
 }
 /* ATAJOS: muestra el toque para lanzar el atajo (o lo lanza solo si está la prueba "sin tocar") */
 function atajoR(p){
   if(!p.url)return{say:p.say};
-  const r=app(p.url,"Atajos",p.say),a=r.act;
-  r.act=gs=>{a(gs);if(!gs&&Atajos.directo())Atajos.cuandoCalle(()=>{try{location.href=p.url}catch(e){}})};
+  const r=app(p.url,"Atajos",p.say,"Preparó un atajo");
+  if(Atajos.directo())r.luego=()=>{try{location.href=p.url}catch(e){}};
   return r
 }
-function speak(t,stop){
-  const u=new SpeechSynthesisUtterance(t);u.lang="es-ES";u.rate=1.05;
-  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("es"));if(v)u.voice=v;
-  const done=()=>{busy=false;if(stop)active=false;if(active)setTimeout(listen,500);else setS("done")};
-  u.onend=done;u.onerror=done;setS("speaking",t);speechSynthesis.speak(u)
+const lectura=t=>Math.min(1200+t.length*45,9000);
+async function decir(t,o){
+  o=o||{};const yo=turno;busy=true;ultimo=t;setS(AJ.hablada?"thinking":"speaking",t);
+  let como="callada";
+  if(AJ.hablada)como=await Voz.hablar(t,()=>{if(yo===turno)setS("speaking",t)});
+  if(yo!==turno)return;
+  if(como==="muda")aviso("Toca la pantalla una vez para que pueda hablar");
+  if(como==="muda"||como==="callada"){setS("speaking",t);await new Promise(f=>{corta=f;setTimeout(f,lectura(t))});corta=null;if(yo!==turno)return}
+  if(o.luego)o.luego();
+  sigue(o.stop)
 }
+let corta=null;
+function sigue(stop){
+  busy=false;
+  if(stop||(!AJ.continua&&!/\?\s*$/.test(ultimo)))active=false;
+  if(active)reabre(350);else{setS("done");vigila()}
+}
+/* ---------- escuchar ---------- */
+function parado(){clearTimeout(relisten);const r=rec;rec=null;if(r){clearTimeout(r.tm);clearTimeout(r.wd);try{r.abort()}catch(e){}}}
+function reabre(ms){clearTimeout(relisten);relisten=setTimeout(listen,ms)}
 function listen(){
-  if(!active||busy||!SR||document.hidden)return;
-  const D=t=>{$("diag").textContent=t};
-  let pend="",tm=null;const fire=()=>{clearTimeout(tm);const t=pend;pend="";if(t&&!busy)exec(t,false)};
-  rec=new SR();rec.lang="es-ES";rec.continuous=false;rec.interimResults=true;
-  rec.onstart=()=>D("mic: abierto");
-  rec.onaudiostart=()=>D("mic: recibiendo audio");
-  rec.onspeechstart=()=>D("mic: te oigo hablar");
-  rec.onnomatch=()=>D("mic: no entendí");
-  rec.onresult=e=>{const r=e.results[e.results.length-1],t=r[0].transcript.trim();if(!t)return;pend=t;$("heard").textContent="… "+t;clearTimeout(tm);if(r.isFinal)fire();else tm=setTimeout(fire,1100)};
-  rec.onerror=e=>{D("mic error: "+e.error);if(e.error==="not-allowed"||e.error==="service-not-allowed"){active=false;setS("idle","Sin permiso de micrófono.")}};
-  rec.onend=()=>{if(pend&&!busy){fire();return}if(active&&!busy){D("mic: cerrado, reabriendo");setTimeout(listen,300)}};
-  try{rec.start();setS("listening")}catch(e){D("no pude abrir el mic: "+e.message)}
+  if(!active||busy||!SR||rec||(document.hidden&&!AJ.fuera))return;
+  const r=rec=new SR(),t0=Date.now();let pend="";
+  const mio=()=>rec===r,fire=()=>{if(!mio()||!pend)return;const t=pend;pend="";errs=0;exec(t)};
+  r.lang=AJ.acento;r.continuous=false;r.interimResults=true;
+  r.onstart=()=>{if(!mio())return;abrioMic=true;clearTimeout(r.wd);setS("listening")};
+  r.onresult=e=>{if(!mio())return;const x=e.results[e.results.length-1];let t="";for(const y of e.results)t+=y[0].transcript+" ";t=t.trim();if(!t)return;pend=t;errs=0;$("heard").textContent="… "+t;clearTimeout(r.tm);if(x.isFinal)fire();else r.tm=setTimeout(fire,AJ.pausa)};
+  r.onerror=e=>{if(!mio())return;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){parado();active=false;setS("idle");aviso(tocado?"iPadOS no me deja usar el micrófono. Revisa el permiso y que Dictado esté activado en Ajustes > General > Teclado.":"");vigila()}
+    else if(e.error==="network"||e.error==="audio-capture"){errs++;aviso(e.error==="network"?"El reconocimiento de voz no tiene conexión":"Otra app está usando el micrófono")}};
+  r.onend=()=>{if(!mio())return;if(pend){fire();return}rec=null;clearTimeout(r.wd);if(Date.now()-t0<900)errs++;reabre(Math.min(300*2**Math.min(errs,5),8000))};
+  if(abrioMic)r.wd=setTimeout(()=>{if(mio()){parado();errs++;reabre(600)}},5000); /* a veces iPadOS ni abre ni avisa */
+  try{r.start();if(state!=="listening")setS(abrioMic?"listening":"idle")}catch(e){parado();errs++;reabre(1500)}
 }
-cv.onclick=()=>{if(document.body.classList.contains("sec"))return;
-  if(state==="speaking"){speechSynthesis.cancel();return}
-  active=!active;
-  if(active){if(!SR){active=false;setS("idle","Aquí no hay reconocimiento de voz.");return}busy=true;speak("Aquí estoy.")}
-  else{try{rec&&rec.abort()}catch(e){}speechSynthesis.cancel();busy=false;setS("idle")}
+/* ---------- despertar, interrumpir, dormir ---------- */
+let tocado=false;
+for(const ev of["touchend","click"])addEventListener(ev,()=>{if(!tocado){tocado=true;aviso("")}Voz.desbloquear()},true);
+async function vigila(){ /* que la pantalla no se apague mientras te escucha */
+  try{if(active&&!document.hidden){if(!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null});if(!active)lock.release()}}else if(lock)lock.release()}catch(e){}
+}
+function despierta(saluda){
+  if(!SR){setS("idle","Aquí no hay reconocimiento de voz. Abre Vertice en Safari.");return}
+  active=true;errs=0;vigila();
+  if(saluda){++turno;parado();decir(pick(["Aquí estoy.","Dime.","Te escucho."]))}else listen()
+}
+function duerme(){++turno;active=false;busy=false;parado();Cerebro.cancelar();Voz.parar();setS("idle");$("heard").textContent="";vigila()}
+cv.onclick=()=>{
+  if(document.body.classList.contains("sec"))return;
+  if(busy){++turno;Cerebro.cancelar();Voz.parar();if(corta)corta();busy=false;if(active)reabre(200);else setS("idle");return} /* un toque lo interrumpe y vuelve a oírte */
+  if(active&&abrioMic)duerme();else despierta(true)
 };
-$("wake").onclick=()=>cv.onclick();
-$("tg").addEventListener("click",()=>setTimeout(()=>$("tg").classList.remove("on"),400));
-function lo(n){const home=n==="Inicio",nw=W<700;document.body.classList.toggle("sec",!home);document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.dataset.n===n));tl=home?{x:.5,y:.42,s:1}:nw?{x:.5,y:.16,s:.4}:{x:.76,y:.42,s:.6}}
-$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));lo(b.dataset.n)};
-addEventListener("resize",()=>{const b=document.querySelector("#nav .on");if(b)lo(b.dataset.n)});
-$("diag").textContent=SR?"":"Este visor no tiene reconocimiento de voz.";
-/* ATAJOS: al irte a otra app se calla; al volver sigue escuchando */
+$("wake").onclick=()=>{if(!busy)despierta(true)};
+$("tg").addEventListener("click",()=>setTimeout(retira,400));
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){$("tg").classList.remove("on");try{rec&&rec.abort()}catch(e){}if(speechSynthesis.speaking)speechSynthesis.cancel();return}
-  if(active&&!busy)setTimeout(()=>{if(active&&!busy){setS("listening");listen()}},600)
+  vigila();
+  if(document.hidden){if(AJ.fuera)return;parado();if(busy){++turno;Cerebro.cancelar();Voz.parar();if(corta)corta();busy=false}return}
+  if(ACT.d!==hoy())pintaAct();
+  errs=0;
+  if(active&&!busy)reabre(500);else if(!active&&!busy&&AJ.auto&&!document.body.classList.contains("sec"))despierta(false)
 });
-/* ATAJOS: interruptores en Ajustes */
-function pintaAtajos(){if(!window.Atajos)return;const on=Atajos.activo();$("atajosSw").classList.toggle("on",on);$("directoSw").classList.toggle("on",Atajos.directo());document.querySelectorAll("[data-atajo]").forEach(x=>x.classList.toggle("on",on))}
-if(window.Atajos){
-  $("atajosRow").onclick=()=>{Atajos.encender(!Atajos.activo());pintaAtajos();$("diag").textContent=Atajos.activo()?"Atajos: encendidos (usan el atajo “"+Atajos.MAESTRO+"”)":"Atajos: apagados"};
-  $("directoRow").onclick=()=>{Atajos.directoSi(!Atajos.directo());pintaAtajos();$("diag").textContent=Atajos.directo()?"Atajos: probaré a lanzarlos sin que toques":"Atajos: tendrás que tocar para lanzarlos"};
-  pintaAtajos()
+/* frase por enlace: …/Vertice/#di=abre telegram  (para un atajo que dicte y abra Vertice) */
+function porEnlace(){
+  if(!/^#di=/.test(location.hash))return false;
+  let t="";try{t=decodeURIComponent(location.hash.slice(4).replace(/\+/g," ")).slice(0,300)}catch(e){}
+  history.replaceState(null,"",location.pathname+location.search);
+  if(!t.trim())return false;
+  active=!!SR;Voz.parar();exec(t,true);return true
 }
-/* CEREBRO: avisos de qué IA responde y botón de claves */
-if(window.Cerebro){Cerebro.alAvisar(t=>$("diag").textContent=t);$("claves").onclick=()=>Cerebro.pedirClaves()}
+addEventListener("hashchange",porEnlace);
+/* ---------- secciones ---------- */
+function lo(n){const home=n==="Inicio",nw=W<700;document.body.classList.toggle("sec",!home);document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.dataset.n===n));tl=home?{x:.5,y:.42,s:1}:nw?{x:.5,y:.16,s:.4}:{x:.76,y:.42,s:.6}}
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));pintaHab();pintaAct();pintaAj();lo(b.dataset.n)};
+addEventListener("resize",()=>{const b=document.querySelector("#nav .on");if(b)lo(b.dataset.n)});
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
+function fila(t,s,der,cls){const r=el("div","row"+(cls?" "+cls:"")),d=el("div");d.append(el("b","",t),el("small","",s));r.append(d);if(der)r.append(der);return r}
+const enciende=(b,v)=>{b.classList.toggle("on",v);b.setAttribute("role","switch");b.setAttribute("aria-checked",v)};
+function pintaHab(){
+  const f=HAB.map(([k,t,s])=>{const b=el("button","sw");b.setAttribute("aria-label",t);enciende(b,puede(k));b.onclick=()=>{AJ.hab[k]=!puede(k);guarda();enciende(b,puede(k))};return fila(t,s,b)});
+  const b=el("button","sw");b.setAttribute("aria-label","Recordatorios, notas y música");enciende(b,Atajos.activo());b.onclick=()=>{Atajos.encender(!Atajos.activo());enciende(b,Atajos.activo())};
+  $("hab").replaceChildren(...f,fila("Recordatorios, notas y música","Con los Atajos de Apple",b))
+}
+function pintaAct(){
+  const l=ACT.d===hoy()?ACT.l:[];
+  if(!l.length){$("act").replaceChildren(fila("Todavía nada","Despiértame y dime algo"));return}
+  const b=el("button","tx","Borrar");b.onclick=()=>{ACT={d:hoy(),l:[]};graba("vertice.actividad",ACT);pintaAct()};
+  $("act").replaceChildren(...l.map(a=>fila(a.t,a.s,el("span","mo",a.h),a.d?"dim":"")),fila("Registro de hoy",l.length+(l.length===1?" cosa":" cosas"),b))
+}
+function pintaAj(){
+  document.querySelectorAll("[data-aj]").forEach(b=>enciende(b,!!AJ[b.dataset.aj]));
+  enciende($("atajosSw"),Atajos.activo());enciende($("directoSw"),Atajos.directo());
+  const k=Cerebro.tieneClave("gemini"),hum=AJ.humana&&k;
+  $("vhTx").textContent=k?"Con tu clave de Gemini":"Falta la clave de Gemini, más abajo";
+  const vs=Voz.vocesSistema(),v=$("vozSel");
+  v.replaceChildren(...(hum?Voz.VOCES.map(n=>[n,n]):vs.length?vs.map(x=>[x.voiceURI,x.name]):[["","iPad"]]).map(([a,b])=>{const o=el("option","",b);o.value=a;return o}));
+  v.value=hum?AJ.vozH:AJ.vozS;if(v.selectedIndex<0)v.selectedIndex=0;
+  $("aceSel").value=AJ.acento;$("vel").value=AJ.rate;$("velTx").textContent=String(AJ.rate).replace(".",",")+" ×";
+  $("pau").value=AJ.pausa;$("pauTx").textContent="Espera "+(AJ.pausa/1000).toFixed(1).replace(".",",")+" s de silencio";
+  $("fuTx").textContent=INSTALADA?"Solo puede funcionar abierta en Safari":"Prueba: depende de lo que deje Safari";
+  for(const id of["gemini","openrouter"])if(!$("k-"+id).dataset.fijo)$("k-"+id).textContent=Cerebro.tieneClave(id)?"Guardada en este iPad":id==="gemini"?"Da cerebro y voz. Se guarda solo aquí":"Opcional, de reserva";
+  const n=Cerebro.recuerdos.todos().length;$("memTx").textContent=n?n+(n===1?" recuerdo":" recuerdos")+". Se mandan a la IA al charlar":"Di: recuerda que…"
+}
+document.querySelectorAll("[data-aj]").forEach(b=>b.onclick=()=>{const k=b.dataset.aj;AJ[k]=!AJ[k];guarda();pintaAj()});
+$("atajosSw").onclick=()=>{Atajos.encender(!Atajos.activo());pintaAj()};
+$("directoSw").onclick=()=>{Atajos.directoSi(!Atajos.directo());pintaAj()};
+$("vozSel").onchange=e=>{AJ[AJ.humana&&Cerebro.tieneClave("gemini")?"vozH":"vozS"]=e.target.value;guarda()};
+$("aceSel").onchange=e=>{AJ.acento=e.target.value;guarda();pintaAj();if(rec){parado();reabre(300)}};
+$("vel").oninput=e=>{AJ.rate=+e.target.value;guarda();pintaAj()};
+$("pau").oninput=e=>{AJ.pausa=+e.target.value;guarda();pintaAj()};
+$("probar").onclick=async()=>{
+  const yo=++turno;busy=true;parado();Cerebro.cancelar();Voz.reintentar();$("prTx").textContent="Preparando…";setS("thinking");
+  const como=await Voz.hablar("Hola, Bruno. Así sueno ahora mismo. ¿Me quedo con esta voz?",()=>{if(yo===turno){$("prTx").textContent="Hablando…";setS("speaking")}});
+  if(yo!==turno)return;
+  $("prTx").textContent=como==="humana"?"Esa era la voz humana":como==="ipad"?(AJ.humana&&Cerebro.tieneClave("gemini")?"La humana no respondió: era la del iPad":"Esa era la voz del iPad"):"No salió sonido. Sube el volumen y repite";
+  busy=false;if(active)reabre(300);else setS("idle")
+};
+document.querySelectorAll("form[data-k]").forEach(f=>f.onsubmit=async e=>{
+  e.preventDefault();const id=f.dataset.k,i=f.querySelector("input"),s=$("k-"+id),v=i.value.trim();i.value="";i.blur();
+  const di=t=>{s.dataset.fijo="1";s.textContent=t};
+  if(!v){if(!Cerebro.tieneClave(id)||!confirm("¿Quitar la clave guardada?"))return;Cerebro.guardarClave(id,"");delete s.dataset.fijo;pintaAj();return}
+  if(!Cerebro.guardarClave(id,v)){di("Este iPad no me deja guardarla");return}
+  Voz.reintentar();di("Comprobando…");pintaAj();const m=await Cerebro.probarClave(id);
+  di(m?"Guardada, pero la IA dice: "+m:"Funciona. Guardada en este iPad")
+});
+$("memBo").onclick=()=>{if(Cerebro.recuerdos.todos().length&&confirm("¿Borrar todo lo que recuerda de ti?")){Cerebro.recuerdos.borrar();Cerebro.olvidar();pintaAj()}};
+Cerebro.alAvisar(aviso);
+try{speechSynthesis.onvoiceschanged=pintaAj}catch(e){}
+pintaHab();pintaAct();pintaAj();setS("idle");
+if(!SR)aviso("Este visor no tiene reconocimiento de voz.");
+if(!porEnlace()&&AJ.auto&&SR&&!document.hidden)despierta(false);
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body>

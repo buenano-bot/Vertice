@@ -49,7 +49,7 @@
 
   // "cinco minutos" → "5 minutos", "media hora" → "30 minutos"
   const NUM = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8,
-    nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16,
+    nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, "dieciséis": 16,
     diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veinticinco: 25, treinta: 30,
     cuarenta: 40, cincuenta: 50, sesenta: 60, noventa: 90 };
   const PAL = Object.keys(NUM).sort((a, b) => b.length - a.length).join("|");
@@ -62,6 +62,7 @@
   }
 
   /* ---------- Sacar la hora de un recordatorio ---------- */
+  const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
   // Devuelve { cuando: "AAAA-MM-DD HH:MM" | "", resto: texto sin la hora }
   function cuandoDe(t, ahora) {
     ahora = ahora || new Date();
@@ -77,25 +78,36 @@
       if (/\bpasado mañana\b/.test(tapado)) { dia = 2; diaTxt = "pasado mañana"; }
       else if (/\bmañana\b/.test(tapado)) { dia = 1; diaTxt = "mañana"; }
       else if ((m = /\b(hoy|esta noche|esta tarde)\b/.exec(resto))) { dia = 0; diaTxt = m[0]; }
-      const h = /\ba las?\s+(\d{1,2})(?:(?::|\s+y\s+)(\d{1,2}|media|cuarto))?(?:\s*(de la mañana|de la tarde|de la noche|am|pm|a m|p m))?/.exec(resto);
+      else if ((m = /\b(?:el|este|el próximo)\s+(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b/.exec(resto))) {
+        dia = (DIAS.indexOf(sinTildes(m[1])) - ahora.getDay() + 7) % 7 || 7; diaTxt = m[0];
+      }
+      // el iPad escribe "6:30", y limpio() lo deja en "6 30"
+      const h = /\ba las?\s+(\d{1,2})(?:(?::|\s+y\s+)(\d{1,2}|media|cuarto)\b|\s+(\d{2})\b|\s+menos\s+(cuarto|\d{1,2})\b)?(?:\s*(de la mañana|de la tarde|de la noche|am|pm|a m|p m)\b)?/.exec(resto);
       if (h) {
         let hh = +h[1];
-        const mm = h[2] === "media" ? 30 : h[2] === "cuarto" ? 15 : h[2] ? +h[2] : 0;
-        const tarde = /tarde|noche|pm|p m/.test(h[3] || "") || /esta (tarde|noche)/.test(diaTxt);
-        const manana = /mañana|am|a m/.test(h[3] || "");
+        const min = h[2] || h[3], resta = h[4] === "cuarto" ? 15 : +h[4] || 0, franja = h[5] || "";
+        const mm = min === "media" ? 30 : min === "cuarto" ? 15 : min ? +min : 0;
+        const tarde = /tarde|noche|pm|p m/.test(franja) || /esta (tarde|noche)/.test(diaTxt);
+        const manana = /mañana|am|a m/.test(franja);
         if (tarde && hh < 12) hh += 12;
         if (manana && hh === 12) hh = 0;
         if (hh > 23 || mm > 59) return { cuando: "", resto: t };
         d = new Date(ahora); d.setSeconds(0, 0); d.setHours(hh, mm);
         d.setDate(d.getDate() + dia);
-        // Sin "de la tarde" ni día: la próxima vez que llegue esa hora
-        if (!dia && !h[3] && !diaTxt && d <= ahora) {
-          if (hh < 12) { d.setHours(hh + 12); }
-          if (d <= ahora) { d.setHours(hh); d.setDate(d.getDate() + 1); }
+        if (resta) d.setMinutes(d.getMinutes() - resta);
+        // "mañana a las 3" casi nunca son las 3 de la madrugada
+        if (dia && !franja && hh >= 1 && hh <= 6) d.setHours(d.getHours() + 12);
+        // Sin "de la tarde": la próxima vez que llegue esa hora
+        if (!dia && !franja && !/esta/.test(diaTxt) && d <= ahora) {
+          if (hh < 12) { d.setHours(d.getHours() + 12); }
+          if (d <= ahora) { if (hh < 12) d.setHours(d.getHours() - 12); d.setDate(d.getDate() + 1); }
         }
         resto = resto.replace(h[0], " ");
       } else if (dia) {
         d = new Date(ahora); d.setSeconds(0, 0); d.setDate(d.getDate() + dia); d.setHours(9, 0); // mañana sin hora → 9:00
+      } else if (/esta/.test(diaTxt)) {
+        d = new Date(ahora); d.setHours(/noche/.test(diaTxt) ? 21 : 17, 0, 0, 0);
+        if (d <= ahora) d = null;
       }
       if (diaTxt) {
         const k = resto.replace(/de la mañana/g, "de la ######").indexOf(diaTxt);
@@ -143,8 +155,9 @@
   }
 
   /* ---------- Frases que entiendo sin IA ---------- */
-  function interpretar(raw, ahora) {
-    if (!activo()) return null;
+  // forzar = entender la frase aunque los Atajos estén apagados (para avisarte)
+  function interpretar(raw, ahora, forzar) {
+    if (!activo() && !forzar) return null;
     const t0 = limpio(raw), t = numeros(t0);
     let m;
 
@@ -233,15 +246,6 @@
     return { say: decir(o) + (directo() ? "" : " Toca la pantalla y lo hago."), url: url(o) };
   }
 
-  // Espera a que Vertice termine de hablar (máx. 8 s) y luego hace fn
-  function cuandoCalle(fn) {
-    const t0 = Date.now();
-    (function mira() {
-      if (!window.speechSynthesis || !speechSynthesis.speaking || Date.now() - t0 > 8000) fn();
-      else setTimeout(mira, 200);
-    })();
-  }
-
   /* ---------- Enseñar a la IA a pedir acciones ---------- */
   const INSTR =
     " Puedes hacer cosas en el iPad con los Atajos de Apple. Si Bruno te pide una de estas acciones," +
@@ -265,6 +269,6 @@
   window.Atajos = {
     MAESTRO, activo, directo,
     encender: v => pon(K_ON, v), directoSi: v => pon(K_DIR, v),
-    interpretar, desdeIA, validar, preparar, url, decir, cuandoDe, cuandoCalle,
+    interpretar, desdeIA, validar, preparar, url, decir, cuandoDe, numeros, limpio,
   };
 })();
