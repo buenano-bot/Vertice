@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Génesis · Prueba 1 del iPad</title>
+<!--
+  =====================================================================
+  genesis/prueba.html · Fase 1 de Génesis: ¿aguanta el iPad un modelo?
+  ---------------------------------------------------------------------
+  Qué hace:
+  - Descarga modelos pequeños de código abierto (Hugging Face) y los
+    ejecuta DENTRO del iPad con wllama (llama.cpp en WebAssembly),
+    por GPU (WebGPU) y por CPU.
+  - Mide: descarga, arranque desde caché, velocidad (tokens/segundo),
+    tiempo por orden y cuántas órdenes de Vértice entiende sin entrenar.
+  - Si Safari cierra la pestaña por falta de memoria, al volver lo
+    detecta y lo apunta como resultado (eso también es un dato).
+  - "Copiar resultados" deja un texto para pegárselo a Claude.
+  No toca nada de Vértice: es una página aparte.
+  =====================================================================
+-->
+<style>
+  :root { color-scheme: dark; --f:#0d1117; --c:#161b22; --b:#30363d; --t:#e6edf3; --s:#8b949e; --a:#58a6ff; --ok:#3fb950; --mal:#f85149; --med:#d29922; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:max(16px, env(safe-area-inset-top)) 16px 40px; background:var(--f); color:var(--t); font:16px/1.45 -apple-system, system-ui, sans-serif; }
+  h1 { font-size:24px; margin:4px 0 2px; } h2 { font-size:18px; margin:22px 0 8px; }
+  p { margin:6px 0; color:var(--s); }
+  .tarjeta { background:var(--c); border:1px solid var(--b); border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .aviso { border-color:var(--med); } .aviso b { color:var(--med); }
+  button { font:inherit; color:var(--t); background:#21262d; border:1px solid var(--b); border-radius:10px; padding:10px 14px; margin:4px 6px 4px 0; }
+  button.principal { background:#1f6feb; border-color:#1f6feb; font-weight:600; }
+  button:disabled { opacity:.45; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 5px; border-bottom:1px solid var(--b); vertical-align:top; }
+  th { color:var(--s); font-weight:500; }
+  .ok { color:var(--ok); } .mal { color:var(--mal); } .med { color:var(--med); }
+  #estado { font-weight:600; min-height:1.4em; }
+  progress { width:100%; height:10px; }
+  pre { background:#010409; border:1px solid var(--b); border-radius:10px; padding:10px; font-size:12px; max-height:280px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
+  dl { display:grid; grid-template-columns:max-content 1fr; gap:2px 12px; margin:0; font-size:14px; } dt { color:var(--s); }
+</style>
+</head>
+<body>
+<h1>Génesis · Prueba 1</h1>
+<p>¿Aguanta este iPad un cerebro propio? Esta página ejecuta modelos pequeños dentro del iPad, sin servidor, y mide si van rápido.</p>
+
+<div class="tarjeta aviso"><b>Antes de empezar:</b> conecta el cargador, usa wifi (se descargan entre 0,4 y 1,1 GB por modelo) y deja la pantalla encendida con esta página delante. Si Safari se cierra o recarga sola, no pasa nada: es justo lo que queremos averiguar. Vuelve a abrir la página y lo apuntará.</div>
+
+<div id="choque"></div>
+
+<h2>Este dispositivo</h2>
+<div class="tarjeta"><dl id="disp"></dl></div>
+
+<h2>Pruebas</h2>
+<div class="tarjeta">
+  <button class="principal" id="bTodo">▶ Prueba completa (modelos pequeños)</button>
+  <button id="bLimite">Prueba de límite (1,5B, puede cerrar Safari)</button>
+  <div id="sueltas"></div>
+  <p id="estado">Lista.</p>
+  <progress id="barra" max="100" value="0" hidden></progress>
+</div>
+
+<h2>Resultados</h2>
+<div class="tarjeta">
+  <table>
+    <thead><tr><th>Modelo</th><th>Modo</th><th>Arranque</th><th>Órdenes bien</th><th>Por orden</th><th>Tok/s</th><th>Estado</th></tr></thead>
+    <tbody id="tabla"></tbody>
+  </table>
+  <p id="veredicto"></p>
+  <button class="principal" id="bCopiar">📋 Copiar resultados</button>
+  <button id="bBorrarRes">Borrar resultados</button>
+  <button id="bBorrarMod">🗑 Borrar modelos descargados</button>
+</div>
+
+<h2>Detalle</h2>
+<pre id="log"></pre>
+
+<script type="module">
+"use strict";
+
+/* ---------- 1. Motor (wllama) ----------
+   Se carga de jsDelivr con versión fija. Para probar en local se
+   puede cambiar con ?wllama=/ruta/esm/&compat=/ruta/wllama.wasm  */
+const q = new URLSearchParams(location.search);
+const ESM = q.get("wllama") || "https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/";
+const COMPAT = q.get("compat") || "https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.1.0/wasm/wllama.wasm";
+
+/* ---------- 2. Candidatos ----------
+   Todos con licencia Apache 2.0 (se pueden modificar y renombrar).
+   El último es la prueba de límite: si cabe, sabemos el techo.     */
+const MODELOS = [
+  { id: "q25-05", nombre: "Qwen2.5 0.5B", repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", quant: /q4_k_m\.gguf$/i, mb: 400 },
+  { id: "q3-06",  nombre: "Qwen3 0.6B",   repo: "ggml-org/Qwen3-0.6B-GGUF",        quant: /q4_0\.gguf$/i,   mb: 430, piensa: true },
+  { id: "q25-15", nombre: "Qwen2.5 1.5B", repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", quant: /q4_k_m\.gguf$/i, mb: 1100, limite: true },
+];
+const MODOS = ["gpu", "cpu"];
+
+/* ---------- 3. El examen mínimo: órdenes reales de Vértice ----------
+   Mismo formato JSON que ya entiende atajos.js.                      */
+const SISTEMA = `Eres Génesis, el cerebro de Vértice, un asistente de voz en español.
+Convierte lo que dice el usuario en UN objeto JSON y nada más.
+Acciones posibles:
+{"accion":"temporizador","segundos":N}
+{"accion":"recordatorio","texto":"...","cuando":"..."}
+{"accion":"nota","texto":"..."}
+{"accion":"telegram","para":"...","texto":"..."}
+{"accion":"musica","orden":"pausa|reproducir|siguiente|anterior"}
+{"accion":"atajo","nombre":"..."}
+{"accion":"charla","respuesta":"..."}  (si no es una orden: contesta breve)
+Ejemplo: "pon la música" -> {"accion":"musica","orden":"reproducir"}
+Ejemplo: "ejecuta el atajo Modo estudio" -> {"accion":"atajo","nombre":"Modo estudio"}`;
+
+const ORDENES = [
+  { dice: "pon un temporizador de diez minutos", ok: j => j.accion === "temporizador" && Number(j.segundos) === 600 },
+  { dice: "recuérdame comprar pan mañana a las seis", ok: j => j.accion === "recordatorio" && /pan/i.test(j.texto || "") },
+  { dice: "apunta que tengo que llamar al dentista", ok: j => j.accion === "nota" && /dentista/i.test(j.texto || "") },
+  { dice: "pasa a la siguiente canción", ok: j => j.accion === "musica" && j.orden === "siguiente" },
+  { dice: "manda por telegram a Ana que llego tarde", ok: j => j.accion === "telegram" && /ana/i.test(j.para || "") && /tarde/i.test(j.texto || "") },
+  { dice: "hola, ¿qué tal estás?", ok: j => j.accion === "charla" && (j.respuesta || "").length > 1 },
+];
+const CHARLA = "Explícame en dos frases qué es un agujero negro.";
+
+/* ---------- 4. Memoria entre recargas ---------- */
+const K_RES = "genesis.prueba.resultados", K_CURSO = "genesis.prueba.enCurso";
+const leerJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const guardarJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let resultados = leerJ(K_RES, {});
+
+/* ---------- 5. Utilidades de pantalla ---------- */
+const $ = id => document.getElementById(id);
+const log = t => { const l = $("log"); l.textContent += t + "\n"; l.scrollTop = l.scrollHeight; };
+const estado = t => { $("estado").textContent = t; };
+const seg = ms => (ms / 1000).toFixed(1) + " s";
+const ahora = () => performance.now();
+
+function infoDispositivo() {
+  const d = {
+    "Navegador": navigator.userAgent.replace(/^Mozilla\/5\.0 /, ""),
+    "Núcleos": navigator.hardwareConcurrency || "?",
+    "WebGPU": "gpu" in navigator ? "sí" : "no",
+    "Multihilo (COOP/COEP)": self.crossOriginIsolated ? "sí" : "no (normal en GitHub Pages)",
+  };
+  return d;
+}
+async function pintarDispositivo() {
+  const d = infoDispositivo();
+  if ("gpu" in navigator) {
+    try { const a = await navigator.gpu.requestAdapter(); d["WebGPU"] = a ? "sí, adaptador disponible" : "sí, pero sin adaptador"; }
+    catch (e) { d["WebGPU"] = "error: " + e.message; }
+  }
+  try { const e = await navigator.storage.estimate(); d["Espacio para la web"] = `${(e.usage / 1e9).toFixed(2)} GB usados de ${(e.quota / 1e9).toFixed(1)} GB`; } catch (e) {}
+  $("disp").innerHTML = Object.entries(d).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  return d;
+}
+
+function pintarTabla() {
+  const filas = [];
+  for (const m of MODELOS) for (const modo of MODOS) {
+    const r = resultados[m.id + "/" + modo];
+    if (!r) continue;
+    const cls = r.estado === "ok" ? "ok" : r.estado === "lento" ? "med" : "mal";
+    filas.push(`<tr><td>${m.nombre}</td><td>${modo.toUpperCase()}</td><td>${r.arranque ? seg(r.arranque) : "—"}</td>` +
+      `<td>${r.aciertos != null ? r.aciertos + "/" + ORDENES.length : "—"}</td><td>${r.porOrden ? seg(r.porOrden) : "—"}</td>` +
+      `<td>${r.tokS ? r.tokS.toFixed(1) : "—"}</td><td class="${cls}">${r.texto || r.estado}</td></tr>`);
+  }
+  $("tabla").innerHTML = filas.join("") || `<tr><td colspan="7">Aún no hay resultados.</td></tr>`;
+  $("veredicto").textContent = veredicto();
+}
+
+function veredicto() {
+  const buenos = Object.entries(resultados).filter(([, r]) => r.estado === "ok" || r.estado === "lento");
+  if (!buenos.length) return "";
+  buenos.sort((a, b) => a[1].porOrden - b[1].porOrden);
+  const [clave, r] = buenos[0];
+  const rapido = r.porOrden < 1500 ? "rápido para hablar" : r.porOrden < 3000 ? "usable, pero se nota la espera" : "demasiado lento para voz";
+  return `Mejor hasta ahora: ${clave} — ${seg(r.porOrden)} por orden (${rapido}).`;
+}
+
+/* ---------- 6. Si Safari mató la pestaña, apuntarlo ---------- */
+function revisarChoque() {
+  const c = leerJ(K_CURSO, null);
+  if (!c) return;
+  resultados[c.clave] = { ...(resultados[c.clave] || {}), estado: "cerrada", texto: "💥 Safari cerró la pestaña (" + c.paso + ")" };
+  guardarJ(K_RES, resultados);
+  localStorage.removeItem(K_CURSO);
+  $("choque").innerHTML = `<div class="tarjeta aviso"><b>Safari cerró la página</b> mientras probaba <b>${c.clave}</b> (${c.paso}). Casi seguro fue por falta de memoria. Queda apuntado en los resultados.</div>`;
+}
+const enCurso = (clave, paso) => guardarJ(K_CURSO, { clave, paso, t: Date.now() });
+
+/* ---------- 7. Motor ---------- */
+let Wllama = null;
+async function motor() {
+  if (!Wllama) ({ Wllama } = await import(ESM + "index.js"));
+  const w = new Wllama({ default: ESM + "wasm/wllama.wasm" }, { suppressNativeLog: true });
+  w.setCompat({ wasm: COMPAT });
+  return w;
+}
+
+async function urlDelModelo(m) {
+  if (q.get("modelo")) return q.get("modelo");   // solo para pruebas en local
+  const r = await fetch("https://huggingface.co/api/models/" + m.repo);
+  if (!r.ok) throw new Error("Hugging Face respondió " + r.status);
+  const j = await r.json();
+  const f = (j.siblings || []).map(s => s.rfilename).find(n => m.quant.test(n) && !/-of-\d+/.test(n));
+  if (!f) throw new Error("no encontré el archivo cuantizado en " + m.repo);
+  return `https://huggingface.co/${m.repo}/resolve/main/${f}`;
+}
+
+function sacarJSON(t) {
+  t = String(t || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b < a) return null;
+  try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+}
+
+async function preguntar(w, m, mensajes, extra) {
+  const t0 = ahora();
+  const r = await w.createChatCompletion({
+    messages: mensajes, temperature: 0, max_tokens: 96, cache_prompt: true,
+    ...(m.piensa ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    ...extra,
+  });
+  return { ms: ahora() - t0, texto: r.choices?.[0]?.message?.content || "", tim: r.timings || {} };
+}
+
+/* ---------- 8. Una prueba: un modelo en un modo ---------- */
+async function probar(m, modo) {
+  const clave = m.id + "/" + modo;
+  const res = { estado: "en curso" };
+  resultados[clave] = res; guardarJ(K_RES, resultados); pintarTabla();
+  log(`\n=== ${m.nombre} · ${modo.toUpperCase()} ===`);
+  let w = null;
+  try {
+    if (modo === "gpu") {
+      const adaptador = "gpu" in navigator ? await navigator.gpu.requestAdapter().catch(() => null) : null;
+      if (!adaptador) throw new Error("sin WebGPU utilizable en este navegador");
+    }
+    const url = await urlDelModelo(m);
+    log("Archivo: " + url.split("/").pop());
+    const opciones = { n_ctx: 1024, n_gpu_layers: modo === "gpu" ? 999 : 0, flash_attn: true };
+
+    // 8a. Descarga (o caché) + primera carga
+    enCurso(clave, "descargando y cargando");
+    estado(`Descargando ${m.nombre} (~${m.mb} MB)…`);
+    $("barra").hidden = false;
+    w = await motor();
+    let t0 = ahora();
+    await w.loadModelFromUrl(url, { ...opciones, progressCallback: ({ loaded, total }) => {
+      if (total) { $("barra").value = Math.round(loaded / total * 100); estado(`Descargando ${m.nombre}: ${Math.round(loaded / total * 100)} %`); }
+    } });
+    res.primeraCarga = ahora() - t0;
+    $("barra").hidden = true;
+    res.gpuReal = w.isSupportWebGPU();
+    log(`Descarga + carga: ${seg(res.primeraCarga)} · GPU: ${modo === "cpu" ? "apagada" : res.gpuReal ? "sí" : "no"} · multihilo: ${w.isMultithread()} · hilos: ${w.getNumThreads()}`);
+    if (modo === "gpu" && !res.gpuReal) throw new Error("el motor no pudo usar la GPU (habría ido por CPU)");
+    await w.exit(); w = null;
+
+    // 8b. Arranque desde caché: lo que tardará Génesis en "despertar"
+    enCurso(clave, "arrancando desde caché");
+    estado(`Arrancando ${m.nombre} desde caché…`);
+    w = await motor();
+    t0 = ahora();
+    await w.loadModelFromUrl(url, opciones);
+    res.arranque = ahora() - t0;
+    log(`Arranque desde caché: ${seg(res.arranque)}`);
+
+    // 8c. Órdenes
+    enCurso(clave, "respondiendo órdenes");
+    let aciertos = 0, tiempos = [], gen = [], pre = [];
+    for (const [i, o] of ORDENES.entries()) {
+      estado(`${m.nombre} · orden ${i + 1}/${ORDENES.length}`);
+      const r = await preguntar(w, m, [{ role: "system", content: SISTEMA }, { role: "user", content: o.dice }],
+        { response_format: { type: "json_object" } });
+      const j = sacarJSON(r.texto);
+      const bien = !!(j && o.ok(j));
+      aciertos += bien; tiempos.push(r.ms);
+      if (r.tim.predicted_per_second) gen.push(r.tim.predicted_per_second);
+      if (r.tim.prompt_per_second) pre.push(r.tim.prompt_per_second);
+      log(`${bien ? "✔" : "✘"} "${o.dice}" → ${r.texto.trim().replace(/\s+/g, " ")}  [${seg(r.ms)}]`);
+    }
+    // La primera orden procesa el prompt fijo entero; las siguientes lo reutilizan.
+    res.aciertos = aciertos;
+    res.primeraOrden = tiempos[0];
+    res.porOrden = mediana(tiempos.slice(1));
+    res.prefill = mediana(pre);
+
+    // 8d. Charla libre: velocidad sostenida
+    enCurso(clave, "charla libre");
+    estado(`${m.nombre} · charla libre`);
+    const c = await preguntar(w, m, [{ role: "user", content: CHARLA }], { max_tokens: 120, temperature: 0.7 });
+    res.tokS = c.tim.predicted_per_second || mediana(gen);
+    log(`Charla: ${c.texto.replace(/<think>[\s\S]*?<\/think>/g, "").trim()}  [${seg(c.ms)}, ${res.tokS?.toFixed(1)} tok/s]`);
+
+    res.estado = res.porOrden < 3000 ? "ok" : "lento";
+    res.texto = res.estado === "ok" ? "✔ funciona" : "⚠ lento";
+  } catch (e) {
+    res.estado = "error"; res.texto = "✘ " + (e?.message || e);
+    log("ERROR: " + (e?.stack || e));
+  } finally {
+    try { if (w) await w.exit(); } catch (e) {}
+    localStorage.removeItem(K_CURSO);
+    $("barra").hidden = true;
+    resultados[clave] = res; guardarJ(K_RES, resultados); pintarTabla();
+  }
+}
+const mediana = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+
+/* ---------- 9. Botones ---------- */
+let ocupado = false, bloqueo = null;
+async function correr(lista) {
+  if (ocupado) return;
+  ocupado = true; document.querySelectorAll("button").forEach(b => b.disabled = true);
+  try { bloqueo = await navigator.wakeLock?.request("screen"); } catch (e) {}
+  for (const [m, modo] of lista) await probar(m, modo);
+  try { await bloqueo?.release(); } catch (e) {}
+  ocupado = false; document.querySelectorAll("button").forEach(b => b.disabled = false);
+  estado("Terminado. Pulsa «Copiar resultados» y pégaselo a Claude.");
+}
+const pares = filtro => MODELOS.filter(filtro).flatMap(m => MODOS.map(modo => [m, modo]));
+$("bTodo").onclick = () => correr(pares(m => !m.limite));
+$("bLimite").onclick = () => correr(pares(m => m.limite).filter(([, modo]) => modo === "gpu"));
+$("sueltas").innerHTML = "<p>O una sola prueba:</p>" + pares(() => true).map(([m, modo]) =>
+  `<button data-m="${m.id}" data-modo="${modo}">${m.nombre} · ${modo.toUpperCase()}</button>`).join("");
+$("sueltas").onclick = e => {
+  const b = e.target.closest("button[data-m]"); if (!b) return;
+  correr([[MODELOS.find(m => m.id === b.dataset.m), b.dataset.modo]]);
+};
+
+$("bCopiar").onclick = async () => {
+  const d = infoDispositivo();
+  const lineas = ["GÉNESIS · PRUEBA 1", ...Object.entries(d).map(([k, v]) => `${k}: ${v}`), "", "RESULTADOS"];
+  for (const [k, r] of Object.entries(resultados)) {
+    lineas.push(`${k}: ${r.texto || r.estado} | carga1 ${r.primeraCarga ? seg(r.primeraCarga) : "—"} | arranque ${r.arranque ? seg(r.arranque) : "—"} | ` +
+      `órdenes ${r.aciertos ?? "—"}/${ORDENES.length} | 1ª orden ${r.primeraOrden ? seg(r.primeraOrden) : "—"} | por orden ${r.porOrden ? seg(r.porOrden) : "—"} | ` +
+      `prefill ${r.prefill ? r.prefill.toFixed(0) : "—"} tok/s | gen ${r.tokS ? r.tokS.toFixed(1) : "—"} tok/s`);
+  }
+  lineas.push("", "DETALLE", $("log").textContent.slice(-6000));
+  const texto = lineas.join("\n");
+  try { await navigator.clipboard.writeText(texto); estado("Copiado. Pégaselo a Claude."); }
+  catch (e) { $("log").textContent = texto; estado("No pude copiar solo: selecciona el texto de «Detalle» y cópialo."); }
+};
+$("bBorrarRes").onclick = () => { resultados = {}; guardarJ(K_RES, resultados); $("log").textContent = ""; $("choque").innerHTML = ""; pintarTabla(); };
+$("bBorrarMod").onclick = async () => {
+  try { const w = await motor(); await w.cacheManager.clear(); estado("Modelos borrados del iPad."); await pintarDispositivo(); }
+  catch (e) { estado("No pude borrarlos: " + e.message); }
+};
+
+/* ---------- 10. Inicio ---------- */
+revisarChoque();
+pintarTabla();
+pintarDispositivo();
+</script>
+</body>
+</html>
