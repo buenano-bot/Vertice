@@ -52,3 +52,17 @@ acción (el JSON que ya usa `atajos.js`), y además contestar charla breve.
   normalito en cultura general.
 - El iPad lo **usa**; entrenar requiere la GPU prestada de Colab o Kaggle.
 - Velocidad y memoria en el A13 están **sin medir** hasta completar la fase 1.
+
+## Resultado de la fase 1 (iPad 9, iPadOS 27.2.1, 17-12-2026)
+
+| Configuración | Arranque | 1ª orden | Por orden | Generación | Órdenes bien |
+|---|---|---|---|---|---|
+| Qwen2.5 0.5B · 1 hilo | 4,3 s | 16,3 s | 2,4 s | 11,4 tok/s | 0/6 |
+| Qwen3 0.6B · 1 hilo | 7,8 s | 17,6 s | 3,7 s | 10,6 tok/s | 3/6 |
+| Qwen3 0.6B · 2 hilos | 7,6 s | 13,4 s | 2,3 s | 8,9 tok/s | 3/6 |
+| **Qwen3 0.6B · 4 hilos** | **3,4 s** | **9,9 s** | **2,0 s** | **18,7 tok/s** | **3/6** |
+| GPU (WebGPU) | — | — | — | — | se cae (`ggml_backend_webgpu_map_buffer`) |
+
+Decisión: **Qwen3 0.6B Q4_0, CPU con 4 hilos** (multihilo activado con
+`genesis/hilos-sw.js`). El iPad lo aguanta sin cerrarse. La descarga
+(~430 MB) tarda unos 10 minutos y solo ocurre una vez.
