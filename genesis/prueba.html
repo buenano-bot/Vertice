@@ -54,8 +54,8 @@
 
 <h2>Pruebas</h2>
 <div class="tarjeta">
-  <button class="principal" id="bTodo">▶ Prueba completa (modelos pequeños)</button>
-  <button id="bLimite">Prueba de límite (1,5B, puede cerrar Safari)</button>
+  <button class="principal" id="bTodo">▶ Prueba de velocidad (Qwen3 con varios núcleos)</button>
+  <button id="bLimite">Prueba de límite (1,5B, puede cerrar la página)</button>
   <div id="sueltas"></div>
   <p id="estado">Lista.</p>
   <progress id="barra" max="100" value="0" hidden></progress>
@@ -94,7 +94,10 @@ const MODELOS = [
   { id: "q3-06",  nombre: "Qwen3 0.6B",   repo: "ggml-org/Qwen3-0.6B-GGUF",        quant: /q4_0\.gguf$/i,   mb: 430, piensa: true },
   { id: "q25-15", nombre: "Qwen2.5 1.5B", repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", quant: /q4_k_m\.gguf$/i, mb: 1100, limite: true },
 ];
-const MODOS = ["gpu", "cpu"];
+/* cpu   = CPU con 1 hilo (lo de la primera ronda)
+   hilos = CPU con los hilos que elija wllama · hilos4 = CPU con 4 hilos (necesitan el service worker de esta carpeta)
+   gpu   = WebGPU (en el iPad 9 falló: ggml_backend_webgpu_map_buffer) */
+const MODOS = ["hilos", "hilos4", "cpu", "gpu"];
 
 /* ---------- 3. El examen mínimo: órdenes reales de Vértice ----------
    Mismo formato JSON que ya entiende atajos.js.                      */
@@ -139,7 +142,7 @@ function infoDispositivo() {
     "Navegador": navigator.userAgent.replace(/^Mozilla\/5\.0 /, ""),
     "Núcleos": navigator.hardwareConcurrency || "?",
     "WebGPU": "gpu" in navigator ? "sí" : "no",
-    "Multihilo (COOP/COEP)": self.crossOriginIsolated ? "sí" : "no (normal en GitHub Pages)",
+    "Multihilo (COOP/COEP)": self.crossOriginIsolated ? "sí" : "no",
   };
   return d;
 }
@@ -238,7 +241,8 @@ async function probar(m, modo) {
     }
     const url = await urlDelModelo(m);
     log("Archivo: " + url.split("/").pop());
-    const opciones = { n_ctx: 1024, n_gpu_layers: modo === "gpu" ? 999 : 0, flash_attn: true };
+    if (modo.startsWith("hilos") && !self.crossOriginIsolated) throw new Error("multihilo no activado (el service worker no tomó el control)");
+    const opciones = { n_ctx: 1024, n_gpu_layers: modo === "gpu" ? 999 : 0, flash_attn: true, ...(modo === "cpu" ? { n_threads: 1 } : modo === "hilos4" ? { n_threads: 4 } : {}) };
 
     // 8a. Descarga a la caché SIN cargar en memoria (solo la primera vez).
     //     Antes se cargaba dos veces seguidas y el iPad no liberaba la
@@ -265,7 +269,7 @@ async function probar(m, modo) {
     await w.loadModelFromUrl(url, opciones);
     res.arranque = ahora() - t1;
     res.gpuReal = w.isSupportWebGPU();
-    log(`Arranque: ${seg(res.arranque)} · GPU: ${modo === "cpu" ? "apagada" : res.gpuReal ? "sí" : "no"} · multihilo: ${w.isMultithread()} · hilos: ${w.getNumThreads()}`);
+    log(`Arranque: ${seg(res.arranque)} · GPU: ${modo !== "gpu" ? "apagada" : res.gpuReal ? "sí" : "no"} · multihilo: ${w.isMultithread()} · hilos: ${w.getNumThreads()}`);
     if (modo === "gpu" && !res.gpuReal) throw new Error("el motor no pudo usar la GPU (habría ido por CPU)");
 
     // 8c. Órdenes
@@ -321,8 +325,8 @@ async function correr(lista) {
   estado("Terminado. Pulsa «Copiar resultados» y pégaselo a Claude.");
 }
 const pares = filtro => MODELOS.filter(filtro).flatMap(m => MODOS.map(modo => [m, modo]));
-$("bTodo").onclick = () => correr(pares(m => !m.limite));
-$("bLimite").onclick = () => correr(pares(m => m.limite).filter(([, modo]) => modo === "gpu"));
+$("bTodo").onclick = () => correr([["hilos"], ["hilos4"]].map(([modo]) => [MODELOS.find(m => m.id === "q3-06"), modo]));
+$("bLimite").onclick = () => correr([[MODELOS.find(m => m.limite), self.crossOriginIsolated ? "hilos" : "cpu"]]);
 $("sueltas").innerHTML = "<p>O una sola prueba:</p>" + pares(() => true).map(([m, modo]) =>
   `<button data-m="${m.id}" data-modo="${modo}">${m.nombre} · ${modo.toUpperCase()}</button>`).join("");
 $("sueltas").onclick = e => {
@@ -350,6 +354,13 @@ $("bBorrarMod").onclick = async () => {
 };
 
 /* ---------- 10. Inicio ---------- */
+// Multihilo: registrar el service worker y recargar UNA vez para que mande él.
+if ("serviceWorker" in navigator && !self.crossOriginIsolated && !q.has("sinhilos")) {
+  try {
+    await navigator.serviceWorker.register("hilos-sw.js");
+    if (!sessionStorage.getItem("genesis.recargado")) { sessionStorage.setItem("genesis.recargado", "1"); location.reload(); }
+  } catch (e) { log("No pude activar el multihilo: " + e.message); }
+}
 revisarChoque();
 pintarTabla();
 pintarDispositivo();
