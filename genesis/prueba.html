@@ -240,30 +240,33 @@ async function probar(m, modo) {
     log("Archivo: " + url.split("/").pop());
     const opciones = { n_ctx: 1024, n_gpu_layers: modo === "gpu" ? 999 : 0, flash_attn: true };
 
-    // 8a. Descarga (o caché) + primera carga
-    enCurso(clave, "descargando y cargando");
-    estado(`Descargando ${m.nombre} (~${m.mb} MB)…`);
-    $("barra").hidden = false;
+    // 8a. Descarga a la caché SIN cargar en memoria (solo la primera vez).
+    //     Antes se cargaba dos veces seguidas y el iPad no liberaba la
+    //     memoria a tiempo: dos copias del modelo = pestaña cerrada.
     w = await motor();
-    let t0 = ahora();
-    await w.loadModelFromUrl(url, { ...opciones, progressCallback: ({ loaded, total }) => {
-      if (total) { $("barra").value = Math.round(loaded / total * 100); estado(`Descargando ${m.nombre}: ${Math.round(loaded / total * 100)} %`); }
-    } });
-    res.primeraCarga = ahora() - t0;
-    $("barra").hidden = true;
-    res.gpuReal = w.isSupportWebGPU();
-    log(`Descarga + carga: ${seg(res.primeraCarga)} · GPU: ${modo === "cpu" ? "apagada" : res.gpuReal ? "sí" : "no"} · multihilo: ${w.isMultithread()} · hilos: ${w.getNumThreads()}`);
-    if (modo === "gpu" && !res.gpuReal) throw new Error("el motor no pudo usar la GPU (habría ido por CPU)");
-    await w.exit(); w = null;
+    const nombre = await w.cacheManager.getNameFromURL(url);
+    if (!((await w.cacheManager.getSize(nombre)) > 0)) {
+      enCurso(clave, "descargando");
+      $("barra").hidden = false;
+      estado(`Descargando ${m.nombre} (~${m.mb} MB)…`);
+      const t0 = ahora();
+      await w.cacheManager.download(url, { progressCallback: ({ loaded, total }) => {
+        if (total) { $("barra").value = Math.round(loaded / total * 100); estado(`Descargando ${m.nombre}: ${Math.round(loaded / total * 100)} %`); }
+      } });
+      res.descarga = ahora() - t0;
+      $("barra").hidden = true;
+      log(`Descarga: ${seg(res.descarga)}`);
+    } else log("Ya estaba descargado.");
 
-    // 8b. Arranque desde caché: lo que tardará Génesis en "despertar"
+    // 8b. Arranque desde caché, UNA sola carga: lo que tardará Génesis en "despertar"
     enCurso(clave, "arrancando desde caché");
-    estado(`Arrancando ${m.nombre} desde caché…`);
-    w = await motor();
-    t0 = ahora();
+    estado(`Arrancando ${m.nombre}…`);
+    const t1 = ahora();
     await w.loadModelFromUrl(url, opciones);
-    res.arranque = ahora() - t0;
-    log(`Arranque desde caché: ${seg(res.arranque)}`);
+    res.arranque = ahora() - t1;
+    res.gpuReal = w.isSupportWebGPU();
+    log(`Arranque: ${seg(res.arranque)} · GPU: ${modo === "cpu" ? "apagada" : res.gpuReal ? "sí" : "no"} · multihilo: ${w.isMultithread()} · hilos: ${w.getNumThreads()}`);
+    if (modo === "gpu" && !res.gpuReal) throw new Error("el motor no pudo usar la GPU (habría ido por CPU)");
 
     // 8c. Órdenes
     enCurso(clave, "respondiendo órdenes");
@@ -331,7 +334,7 @@ $("bCopiar").onclick = async () => {
   const d = infoDispositivo();
   const lineas = ["GÉNESIS · PRUEBA 1", ...Object.entries(d).map(([k, v]) => `${k}: ${v}`), "", "RESULTADOS"];
   for (const [k, r] of Object.entries(resultados)) {
-    lineas.push(`${k}: ${r.texto || r.estado} | carga1 ${r.primeraCarga ? seg(r.primeraCarga) : "—"} | arranque ${r.arranque ? seg(r.arranque) : "—"} | ` +
+    lineas.push(`${k}: ${r.texto || r.estado} | descarga ${r.descarga ? seg(r.descarga) : "—"} | arranque ${r.arranque ? seg(r.arranque) : "—"} | ` +
       `órdenes ${r.aciertos ?? "—"}/${ORDENES.length} | 1ª orden ${r.primeraOrden ? seg(r.primeraOrden) : "—"} | por orden ${r.porOrden ? seg(r.porOrden) : "—"} | ` +
       `prefill ${r.prefill ? r.prefill.toFixed(0) : "—"} tok/s | gen ${r.tokS ? r.tokS.toFixed(1) : "—"} tok/s`);
   }
