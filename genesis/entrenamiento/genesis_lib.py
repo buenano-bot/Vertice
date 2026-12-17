@@ -334,6 +334,50 @@ def liberar():
 # =====================================================================
 # 6. Crear datos con el vigilante (inventar + verificar)
 # =====================================================================
+def generar_guardando(motor, lista_mensajes, archivo=None, max_tokens=256, temperatura=0.0,
+                      aviso=None, cada=None) -> list:
+    """Como motor.generar, pero guarda cada lote terminado en `archivo` (Drive).
+    Si Colab se corta, al repetir se salta lo ya hecho y sigue desde ahí."""
+    claves = [hashlib.sha1(json.dumps([m, max_tokens, temperatura], ensure_ascii=False, sort_keys=True)
+                           .encode()).hexdigest() for m in lista_mensajes]
+    hechos = {}
+    if archivo and Path(archivo).exists():
+        for linea in Path(archivo).read_text(encoding="utf-8").splitlines():
+            try:
+                d = json.loads(linea)
+                hechos[d["k"]] = d["t"]
+            except Exception:
+                pass   # una línea a medio escribir por el corte: se rehace
+    pendientes = [i for i, k in enumerate(claves) if k not in hechos]
+    ya = len(lista_mensajes) - len(pendientes)
+    if ya:
+        print(f"  ↺ {ya} de {len(lista_mensajes)} ya estaban guardadas: sigo desde ahí")
+    if archivo:
+        Path(archivo).parent.mkdir(parents=True, exist_ok=True)
+    cada = cada or getattr(motor, "lote", 16)
+    pendientes.sort(key=lambda i: len(str(lista_mensajes[i])))   # lotes de largo parecido: más rápido
+    for k in range(0, len(pendientes), cada):
+        idx = pendientes[k:k + cada]
+        textos = motor.generar([lista_mensajes[i] for i in idx], max_tokens=max_tokens, temperatura=temperatura)
+        lineas = []
+        for i, t in zip(idx, textos):
+            hechos[claves[i]] = t
+            lineas.append(json.dumps({"k": claves[i], "t": t}, ensure_ascii=False) + "\n")
+        if archivo:
+            with open(archivo, "a", encoding="utf-8") as f:
+                f.writelines(lineas)
+                f.flush()
+                os.fsync(f.fileno())
+        if aviso:
+            aviso(ya + min(k + cada, len(pendientes)), len(lista_mensajes))
+    if aviso and not pendientes:
+        aviso(len(lista_mensajes), len(lista_mensajes))
+    return [hechos[k] for k in claves]
+
+
+def _borrador(cache, nombre):
+    return None if cache is None else Path(cache) / f"{nombre}.jsonl"
+
 def _barra(nombre):
     t0 = time.time()
 
@@ -345,7 +389,7 @@ def _barra(nombre):
 
 
 def inventar_ordenes(vig: Motor, por_accion: int, identidad: str, semilla: int,
-                     excluir: set = frozenset(), por_peticion: int = 10) -> list:
+                     excluir: set = frozenset(), por_peticion: int = 10, cache=None) -> list:
     """El vigilante inventa frases + orden, y después verifica cada una a ciegas.
     Solo sobrevive lo que el vigilante contesta igual las dos veces."""
     rnd = random.Random(semilla)
@@ -354,7 +398,8 @@ def inventar_ordenes(vig: Motor, por_accion: int, identidad: str, semilla: int,
         for _ in range(math.ceil(por_accion * 1.6 / por_peticion)):   # margen: se descartan bastantes
             peticiones.append(prompt_inventar(acc, por_peticion, rnd.choice(ESTILOS), rnd.choice(TEMAS), identidad))
             accs.append(acc)
-    brutos = vig.generar(peticiones, max_tokens=110 * por_peticion, temperatura=0.9, aviso=_barra("inventando"))
+    brutos = generar_guardando(vig, peticiones, _borrador(cache, "ordenes_inventar"), max_tokens=110 * por_peticion,
+                               temperatura=0.9, aviso=_barra("inventando"))
 
     vistos, candidatos = set(excluir), []
     for acc, txt in zip(accs, brutos):
@@ -370,7 +415,8 @@ def inventar_ordenes(vig: Motor, por_accion: int, identidad: str, semilla: int,
             candidatos.append({"frase": frase, "orden": o})
 
     # Verificación a ciegas: el vigilante ve solo la frase.
-    ver = vig.generar([prompt_verificar(c["frase"]) for c in candidatos], max_tokens=120,
+    ver = generar_guardando(vig, [prompt_verificar(c["frase"]) for c in candidatos],
+                            _borrador(cache, "ordenes_verificar"), max_tokens=120,
                       aviso=_barra("verificando"))
     buenos = {acc: [] for acc in ACCIONES}
     for c, txt in zip(candidatos, ver):
@@ -386,10 +432,11 @@ def inventar_ordenes(vig: Motor, por_accion: int, identidad: str, semilla: int,
 
 
 def inventar_identidad(vig: Motor, n: int, identidad: str, semilla: int, con_respuesta: bool,
-                       excluir: set = frozenset()) -> list:
+                       excluir: set = frozenset(), cache=None) -> list:
     rnd = random.Random(semilla)
     peticiones = [prompt_preguntas_identidad(10, rnd.choice(ESTILOS)) for _ in range(math.ceil(n * 1.5 / 10))]
-    brutos = vig.generar(peticiones, max_tokens=600, temperatura=0.9, aviso=_barra("preguntas de identidad"))
+    brutos = generar_guardando(vig, peticiones, _borrador(cache, "identidad_preguntas"), max_tokens=600,
+                               temperatura=0.9, aviso=_barra("preguntas de identidad"))
     vistos, preguntas = set(excluir), []
     for txt in brutos:
         for p in (sacar_json(txt, list) or []):
@@ -399,7 +446,8 @@ def inventar_identidad(vig: Motor, n: int, identidad: str, semilla: int, con_res
     preguntas = preguntas[:n]
     if not con_respuesta:
         return [{"frase": p, "orden": {"accion": "charla"}, "identidad": True} for p in preguntas]
-    resp = vig.generar([prompt_respuesta_identidad(p, identidad) for p in preguntas], max_tokens=120,
+    resp = generar_guardando(vig, [prompt_respuesta_identidad(p, identidad) for p in preguntas],
+                             _borrador(cache, "identidad_respuestas"), max_tokens=120,
                        temperatura=0.7, aviso=_barra("respuestas de identidad"))
     out = []
     for p, r in zip(preguntas, resp):
@@ -432,6 +480,7 @@ class Gimnasio:
     """Carpeta de Génesis en Google Drive:
         examen.jsonl + examen.sha256   el examen congelado
         lecciones/ciclo_NNN.jsonl       lecciones de cada ciclo (se acumulan)
+        borradores/                     trabajo del vigilante guardado por lotes (por si se corta)
         correcciones.jsonl              correcciones de Bruno (opcional, fase 5)
         versiones/vNNN/                 capa LoRA + GGUF + informe de cada versión
         historial.json                  notas y decisiones
@@ -473,6 +522,10 @@ class Gimnasio:
         if len(limpias) < len(todas):
             print(f"  ({len(todas) - len(limpias)} lecciones descartadas por coincidir con el examen)")
         return limpias
+
+    def borradores(self, nombre: str) -> Path:
+        """Carpeta donde se guardan por partes las respuestas del vigilante."""
+        return self.d / "borradores" / nombre
 
     def frases_lecciones(self) -> set:
         return {normalizar(x["frase"]) for x in self.lecciones()}
