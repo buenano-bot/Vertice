@@ -23,6 +23,12 @@ acción (el JSON que ya usa `atajos.js`), y además contestar charla breve.
 
 ## Fases
 
+> Orden elegido por Bruno (17-12-2026): **entrenar primero** (fases 3 y 4)
+> y conectar a Vértice después (fase 2), cuando Génesis ya apruebe.
+>
+> Cuaderno: [abrir en Colab](https://colab.research.google.com/github/buenano-bot/Vertice/blob/main/genesis/entrenamiento/genesis.ipynb)
+> · lógica en `genesis/entrenamiento/genesis_lib.py`
+
 1. **Prueba del iPad** (`genesis/prueba.html`). Mide si el iPad aguanta
    cada candidato, por GPU y por CPU, cuánto tarda en arrancar, a qué
    velocidad habla y cuántas órdenes de Vértice entiende **sin entrenar**.
