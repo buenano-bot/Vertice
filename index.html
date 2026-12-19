@@ -100,7 +100,7 @@ body.sec #ui{opacity:0;visibility:hidden}
 <div class="row"><div><b>Memoria</b><small id="memTx"></small></div><button class="tx" id="memBo">Borrar</button></div>
 </section>
 </main>
-<div id="ver">v0.4</div>
+<div id="ver">v0.5</div>
 <a id="tg" href="tg://" target="_blank" rel="noopener"></a>
 <div id="ui">
 <button id="wake">Despertar</button>
@@ -262,6 +262,11 @@ const CMDS=[
 const CALLA=/^(para|parate|callate|silencio|adios|basta|duermete|descansa|hasta luego)( (ya|vertice|por favor|un rato))*$/;
 /* enlace = la frase llegó por un enlace (#di=…), no por tu voz: nunca lanza atajos sola ni toca la memoria */
 async function exec(raw,enlace){
+  const yo=turno+1;
+  try{await exec0(raw,enlace)}
+  catch(e){console.error(e);if(yo===turno){aviso("Fallo interno: "+(e&&e.message||e));decir("Algo se me ha roto por dentro. Repítemelo, por favor.")}}
+}
+async function exec0(raw,enlace){
   const yo=++turno;busy=true;parado();Cerebro.cancelar();retira();
   raw=raw.trim().replace(/^(?:(?:oye|hey|ok|hola)[\s,]+)?v[eé]rtices?\b[\s,.:;!]*/i,"");
   $("heard").textContent=raw?"Oí: “"+raw+"”":"";
@@ -303,36 +308,46 @@ const lectura=t=>Math.min(1200+t.length*45,9000);
 async function decir(t,o){
   o=o||{};const yo=turno;busy=true;ultimo=t;setS(AJ.hablada?"thinking":"speaking",t);
   let como="callada";
-  if(AJ.hablada)como=await Voz.hablar(t,()=>{if(yo===turno)setS("speaking",t)});
+  if(AJ.hablada)try{como=await Voz.hablar(t,()=>{if(yo===turno)setS("speaking",t)})}catch(e){console.error(e);como="muda"}
   if(yo!==turno)return;
   if(como==="muda")aviso("Toca la pantalla una vez para que pueda hablar");
   if(como==="muda"||como==="callada"){setS("speaking",t);await new Promise(f=>{corta=f;setTimeout(f,lectura(t))});corta=null;if(yo!==turno)return}
-  if(o.luego)o.luego();
+  if(o.luego)try{o.luego()}catch(e){}
   sigue(o.stop)
 }
 let corta=null;
 function sigue(stop){
   busy=false;
   if(stop||(!AJ.continua&&!/\?\s*$/.test(ultimo)))active=false;
-  if(active)reabre(350);else{setS("done");vigila()}
+  if(active)reabre(600); /* iPadOS tarda un poco en soltar el audio antes de abrir el micro */else{setS("done");vigila()}
 }
 /* ---------- escuchar ---------- */
-function parado(){clearTimeout(relisten);const r=rec;rec=null;if(r){clearTimeout(r.tm);clearTimeout(r.wd);try{r.abort()}catch(e){}}}
-function reabre(ms){clearTimeout(relisten);relisten=setTimeout(listen,ms)}
+function parado(){clearTimeout(relisten);relisten=null;const r=rec;rec=null;if(r){clearTimeout(r.tm);clearTimeout(r.wd);clearTimeout(r.sil);try{r.abort()}catch(e){}}}
+function reabre(ms){clearTimeout(relisten);relisten=setTimeout(()=>{relisten=null;listen()},ms)}
 function listen(){
   if(!active||busy||!SR||rec||(document.hidden&&!AJ.fuera))return;
   const r=rec=new SR(),t0=Date.now();let pend="";
   const mio=()=>rec===r,fire=()=>{if(!mio()||!pend)return;const t=pend;pend="";errs=0;exec(t)};
   r.lang=AJ.acento;r.continuous=false;r.interimResults=true;
-  r.onstart=()=>{if(!mio())return;abrioMic=true;clearTimeout(r.wd);setS("listening")};
-  r.onresult=e=>{if(!mio())return;const x=e.results[e.results.length-1];let t="";for(const y of e.results)t+=y[0].transcript+" ";t=t.trim();if(!t)return;pend=t;errs=0;$("heard").textContent="… "+t;clearTimeout(r.tm);if(x.isFinal)fire();else r.tm=setTimeout(fire,AJ.pausa)};
+  const sordo=()=>{clearTimeout(r.sil);r.sil=setTimeout(()=>{if(mio()&&!pend){parado();reabre(300)}},20000)}; /* a veces iPadOS deja el micro abierto pero sordo */
+  r.onstart=()=>{if(!mio())return;abrioMic=true;clearTimeout(r.wd);sordo();setS("listening")};
+  r.onresult=e=>{if(!mio())return;const x=e.results[e.results.length-1];let t="";for(const y of e.results)t+=y[0].transcript+" ";t=t.trim();if(!t)return;pend=t;errs=0;sordo();$("heard").textContent="… "+t;clearTimeout(r.tm);if(x.isFinal)fire();else r.tm=setTimeout(fire,AJ.pausa)};
   r.onerror=e=>{if(!mio())return;
     if(e.error==="not-allowed"||e.error==="service-not-allowed"){parado();active=false;setS("idle");aviso(tocado?"iPadOS no me deja usar el micrófono. Revisa el permiso y que Dictado esté activado en Ajustes > General > Teclado.":"");vigila()}
     else if(e.error==="network"||e.error==="audio-capture"){errs++;aviso(e.error==="network"?"El reconocimiento de voz no tiene conexión":"Otra app está usando el micrófono")}};
-  r.onend=()=>{if(!mio())return;if(pend){fire();return}rec=null;clearTimeout(r.wd);if(Date.now()-t0<900)errs++;reabre(Math.min(300*2**Math.min(errs,5),8000))};
+  r.onend=()=>{if(!mio())return;if(pend){fire();return}rec=null;clearTimeout(r.wd);clearTimeout(r.sil);if(Date.now()-t0<900)errs++;reabre(Math.min(300*2**Math.min(errs,5),8000))};
   if(abrioMic)r.wd=setTimeout(()=>{if(mio()){parado();errs++;reabre(600)}},5000); /* a veces iPadOS ni abre ni avisa */
   try{r.start();if(state!=="listening")setS(abrioMic?"listening":"idle")}catch(e){parado();errs++;reabre(1500)}
 }
+/* ---------- vigilante: si algo se cuelga, Vertice se recupera solo ---------- */
+let colgadoDesde=0;
+setInterval(()=>{
+  if(busy){
+    if(!colgadoDesde)colgadoDesde=Date.now();
+    else if(Date.now()-colgadoDesde>75000){++turno;Cerebro.cancelar();Voz.parar();if(corta)corta();busy=false;colgadoDesde=0;aviso("Me había quedado colgado. Ya vuelvo a escuchar.");if(active)reabre(300);else setS("idle")}
+  }else colgadoDesde=0;
+  if(active&&!busy&&!rec&&!relisten&&SR&&(!document.hidden||AJ.fuera))reabre(200);
+},3000);
 /* ---------- despertar, interrumpir, dormir ---------- */
 let tocado=false;
 for(const ev of["touchend","click"])addEventListener(ev,()=>{if(!tocado){tocado=true;aviso("")}Voz.desbloquear()},true);
